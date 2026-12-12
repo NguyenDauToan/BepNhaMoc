@@ -1,0 +1,408 @@
+import React, { useEffect, useState } from 'react';
+import { AppShellNav } from './components/AppShellNav';
+import { CartDrawer } from './components/CartDrawer';
+import { DishDetailModal } from './components/DishDetailModal';
+import { Icon } from './components/Icon';
+import {
+  formatVND,
+  IMAGES,
+  INITIAL_ACTIVE_ORDER,
+  INITIAL_CART,
+  INITIAL_CHAT_MESSAGES,
+  SAVED_ADDRESSES,
+  STORES,
+} from './data/bepNhaMocData';
+import { AddressPickerScreen } from './pages/AddressPickerScreen';
+import { HomeScreen } from './pages/HomeScreen';
+import { OrderTrackingScreen } from './pages/OrderTrackingScreen';
+import { StoreMapScreen } from './pages/StoreMapScreen';
+import { SupportChatScreen } from './pages/SupportChatScreen';
+import {
+  ActiveOrder,
+  CartItem,
+  ChatMessage,
+  DeliveryAddress,
+  Dish,
+  DishOption,
+  OrderStage,
+  ScreenId,
+  StoreBranch,
+} from './types';
+
+const STORAGE_KEY = 'bep_nha_moc_state_v1';
+
+function buildInitialAddress(): DeliveryAddress {
+  return {
+    ...SAVED_ADDRESSES[0],
+    label: '128 Nguyễn Đình Chiểu',
+    fullAddress:
+      'Phường Võ Thị Sáu, Quận 3, TP. Hồ Chí Minh • Cách Bếp Võ Văn Tần 850 m',
+  };
+}
+
+function getAgentAutoReply(userText: string, order: ActiveOrder): string {
+  const lower = userText.toLowerCase();
+  if (lower.includes('đũa') || lower.includes('muỗng') || lower.includes('nước mắm')) {
+    return `Dạ Thảo Vy đã nhắn ngay cho ${order.storeShortName} chuẩn bị thêm đũa muỗng và nước chấm cho đơn ${order.id} rồi ạ!`;
+  }
+  if (lower.includes('địa chỉ') || lower.includes('map')) {
+    return `Dạ đơn ${order.id} hiện giao tới ${order.deliveryShortAddress}. Nếu bạn cần điều chỉnh điểm giao gần hơn, mình sẽ báo trực tiếp cho anh ${order.driver.name} hỗ trợ nhé.`;
+  }
+  if (lower.includes('hóa đơn') || lower.includes('tiền')) {
+    return `Đơn ${order.id} gồm ${order.itemsSummary}, tổng thanh toán ${formatVND(order.total)} (${
+      order.paymentMethod === 'COD' ? 'Tiền mặt khi nhận' : 'Đã thanh toán QR'
+    }) ạ.`;
+  }
+  return `Dạ mình đã ghi nhận yêu cầu cho đơn ${order.id} và chuyển thông tin tới ${order.storeShortName} cùng tài xế ${order.driver.name}. Bạn yên tâm chờ món nha!`;
+}
+
+export default function App() {
+  const [activeScreen, setActiveScreen] = useState<ScreenId>('home');
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.cart)) return parsed.cart;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return INITIAL_CART;
+  });
+
+  const [selectedStore, setSelectedStore] = useState<StoreBranch>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const found = STORES.find((s) => s.id === parsed.storeId);
+        if (found) return found;
+      }
+    } catch {
+      // ignore
+    }
+    return STORES[0];
+  });
+
+  const [deliveryAddress, setDeliveryAddress] = useState<DeliveryAddress>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed.deliveryAddress?.shortAddress) return parsed.deliveryAddress;
+      }
+    } catch {
+      // ignore
+    }
+    return buildInitialAddress();
+  });
+
+  const [activeOrder, setActiveOrder] = useState<ActiveOrder>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed.activeOrder?.id) return parsed.activeOrder;
+      }
+    } catch {
+      // ignore
+    }
+    return INITIAL_ACTIVE_ORDER;
+  });
+
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.chatMessages) && parsed.chatMessages.length > 0) {
+          return parsed.chatMessages;
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return INITIAL_CHAT_MESSAGES;
+  });
+
+  const [cartOpen, setCartOpen] = useState(false);
+  const [detailDish, setDetailDish] = useState<Dish | null>(null);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          cart,
+          storeId: selectedStore.id,
+          deliveryAddress,
+          activeOrder,
+          chatMessages,
+        }),
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [cart, selectedStore.id, deliveryAddress, activeOrder, chatMessages]);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => {
+      setToastMsg((prev) => (prev === msg ? null : prev));
+    }, 2400);
+  };
+
+  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const cartTotal = cart.reduce((sum, item) => {
+    const extrasPrice = item.extras.reduce((s, e) => s + e.price, 0);
+    return sum + (item.basePrice + extrasPrice) * item.quantity;
+  }, 0);
+
+  const handleQuickAdd = (dish: Dish) => {
+    const key = `${dish.id}::base`;
+    setCart((prev) => {
+      const existing = prev.find((item) => item.key === key);
+      if (existing) {
+        return prev.map((item) =>
+          item.key === key ? { ...item, quantity: item.quantity + 1 } : item,
+        );
+      }
+      return [
+        ...prev,
+        {
+          key,
+          dishId: dish.id,
+          name: dish.name,
+          image: dish.image,
+          basePrice: dish.price,
+          extras: [],
+          note: '',
+          quantity: 1,
+        },
+      ];
+    });
+    showToast(`Đã thêm ${dish.name} vào giỏ`);
+  };
+
+  const handleAddConfigured = (
+    dish: Dish,
+    extras: DishOption[],
+    note: string,
+    quantity: number,
+  ) => {
+    const extraKey = extras
+      .map((e) => e.id)
+      .sort()
+      .join(',');
+    const key = `${dish.id}::${extraKey || 'base'}::${note}`;
+    setCart((prev) => {
+      const existing = prev.find((item) => item.key === key);
+      if (existing) {
+        return prev.map((item) =>
+          item.key === key ? { ...item, quantity: item.quantity + quantity } : item,
+        );
+      }
+      return [
+        ...prev,
+        {
+          key,
+          dishId: dish.id,
+          name: dish.name,
+          image: dish.image,
+          basePrice: dish.price,
+          extras,
+          note,
+          quantity,
+        },
+      ];
+    });
+    showToast(`Đã thêm ${quantity}x ${dish.name} vào giỏ`);
+  };
+
+  const handleUpdateQty = (key: string, delta: number) => {
+    setCart((prev) =>
+      prev
+        .map((item) =>
+          item.key === key ? { ...item, quantity: item.quantity + delta } : item,
+        )
+        .filter((item) => item.quantity > 0),
+    );
+  };
+
+  const handlePlaceOrder = (paymentMethod: 'COD' | 'BANK', note: string) => {
+    if (cart.length === 0) return;
+    const summary = cart.map((i) => `${i.quantity}x ${i.name}`).join(' • ');
+    const orderTotal = cartTotal + 12000;
+    const newCode = `#BNM-${Math.floor(4830 + Math.random() * 500)}`;
+    const now = new Date();
+    const eta = new Date(now.getTime() + 18 * 60000);
+    const etaClock = `${String(eta.getHours()).padStart(2, '0')}:${String(
+      eta.getMinutes(),
+    ).padStart(2, '0')}`;
+
+    const nextOrder: ActiveOrder = {
+      id: newCode,
+      stage: 1,
+      etaMinutes: 15,
+      distanceMeters: selectedStore.distanceMeters,
+      etaClock,
+      storeId: selectedStore.id,
+      storeShortName: selectedStore.shortName,
+      deliveryShortAddress: deliveryAddress.shortAddress,
+      itemsSummary: summary,
+      total: orderTotal,
+      paymentMethod,
+      driver: {
+        name: 'Nguyễn Minh Tuấn',
+        rating: 4.9,
+        plate: '59X3-482.19',
+        phone: '0908 482 190',
+        avatar: IMAGES.driverAvatar,
+      },
+    };
+
+    if (note.trim()) {
+      setDeliveryAddress((prev) => ({ ...prev, driverNote: note.trim() }));
+    }
+
+    setActiveOrder(nextOrder);
+    setCart([]);
+    setCartOpen(false);
+    setActiveScreen('order-tracking');
+    showToast(`Đặt đơn ${newCode} thành công!`);
+  };
+
+  const handleSendChatMessage = (text: string, attachmentImage?: string) => {
+    const now = new Date();
+    const timeLabel = `${String(now.getHours()).padStart(2, '0')}:${String(
+      now.getMinutes(),
+    ).padStart(2, '0')}`;
+
+    const userMsg: ChatMessage = {
+      id: `u-${Date.now()}`,
+      sender: 'user',
+      text,
+      time: timeLabel,
+      attachmentImage,
+    };
+
+    setChatMessages((prev) => [...prev, userMsg]);
+
+    setTimeout(() => {
+      const replyTime = new Date();
+      const replyTimeLabel = `${String(replyTime.getHours()).padStart(2, '0')}:${String(
+        replyTime.getMinutes(),
+      ).padStart(2, '0')}`;
+      const agentMsg: ChatMessage = {
+        id: `a-${Date.now()}`,
+        sender: 'agent',
+        text: getAgentAutoReply(text, activeOrder),
+        time: replyTimeLabel,
+      };
+      setChatMessages((prev) => [...prev, agentMsg]);
+    }, 650);
+  };
+
+  return (
+    <div className="min-h-screen w-full bg-light-surface text-light-on-surface flex flex-col lg:flex-row">
+      <AppShellNav
+        activeScreen={activeScreen}
+        onNavigate={setActiveScreen}
+        cartCount={cartCount}
+        onOpenCart={() => setCartOpen(true)}
+      />
+
+      <div className="flex-1 min-w-0 w-full max-w-[430px] lg:max-w-none mx-auto bg-light-surface relative">
+        {activeScreen === 'home' && (
+          <HomeScreen
+            deliveryAddress={deliveryAddress}
+            selectedStore={selectedStore}
+            cartCount={cartCount}
+            cartTotal={cartTotal}
+            onNavigate={setActiveScreen}
+            onQuickAdd={handleQuickAdd}
+            onSelectDish={setDetailDish}
+            onOpenCart={() => setCartOpen(true)}
+          />
+        )}
+
+        {activeScreen === 'store-map' && (
+          <StoreMapScreen
+            selectedStore={selectedStore}
+            onSelectStore={(store) => {
+              setSelectedStore(store);
+              showToast(`Đã chọn ${store.shortName}`);
+            }}
+            onNavigate={setActiveScreen}
+            onQuickAdd={handleQuickAdd}
+          />
+        )}
+
+        {activeScreen === 'address-picker' && (
+          <AddressPickerScreen
+            currentAddress={deliveryAddress}
+            onConfirmAddress={(addr) => {
+              setDeliveryAddress(addr);
+              showToast(`Giao đến ${addr.shortAddress}`);
+            }}
+            onNavigate={setActiveScreen}
+          />
+        )}
+
+        {activeScreen === 'order-tracking' && (
+          <OrderTrackingScreen
+            order={activeOrder}
+            onUpdateStage={(stage: OrderStage) =>
+              setActiveOrder((prev) => ({ ...prev, stage }))
+            }
+            onNavigate={setActiveScreen}
+          />
+        )}
+
+        {activeScreen === 'support-chat' && (
+          <SupportChatScreen
+            order={activeOrder}
+            messages={chatMessages}
+            onSendMessage={handleSendChatMessage}
+            onNavigate={setActiveScreen}
+          />
+        )}
+      </div>
+
+      {/* Interactive Cart & Checkout Drawer */}
+      <CartDrawer
+        open={cartOpen}
+        onClose={() => setCartOpen(false)}
+        items={cart}
+        onUpdateQty={handleUpdateQty}
+        onClearCart={() => setCart([])}
+        selectedStore={selectedStore}
+        deliveryAddress={deliveryAddress}
+        onChangeAddress={() => setActiveScreen('address-picker')}
+        onChangeStore={() => setActiveScreen('store-map')}
+        onPlaceOrder={handlePlaceOrder}
+      />
+
+      {/* Dish Customization Modal */}
+      <DishDetailModal
+        dish={detailDish}
+        onClose={() => setDetailDish(null)}
+        onAddConfigured={handleAddConfigured}
+      />
+
+      {/* Subtle Non-blocking Toast */}
+      {toastMsg && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 rounded-full bg-light-inverse-surface text-light-inverse-on-surface px-4 py-2 text-xs font-medium shadow-lg flex items-center gap-2 pointer-events-none"
+        >
+          <Icon name="check_circle" filled className="text-base text-light-inverse-primary" />
+          <span>{toastMsg}</span>
+        </div>
+      )}
+    </div>
+  );
+}

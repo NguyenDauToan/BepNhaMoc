@@ -1,0 +1,6 @@
+{
+  "name": "Bếp Nhà Mộc",
+  "description": "Ứng dụng đặt món cơm nhà, chọn bếp gần bạn trên bản đồ, theo dõi tài xế trực tiếp và nhắn tin hỗ trợ CSKH 1-1.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

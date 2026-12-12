@@ -1,0 +1,308 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hỗ trợ &amp; Nhắn tin CSKH — Bếp Nhà Mộc</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="ede131cc671d3f75===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#2E7D32',
+        'on-success': '#FFFFFF',
+        'warning': '#C77700',
+        'on-warning': '#232323',
+        'light-primary': '#496811',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#AFD472',
+        'light-on-primary-container': '#233600',
+        'light-secondary': '#695E2B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F2E3A3',
+        'light-on-secondary-container': '#393002',
+        'light-tertiary': '#884585',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FDADF5',
+        'light-on-tertiary-container': '#531554',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#410002',
+        'light-background': '#FFF9ED',
+        'light-on-background': '#211B00',
+        'light-surface': '#FFF9ED',
+        'light-surface-dim': '#EADA9B',
+        'light-surface-bright': '#FFF9ED',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF4CB',
+        'light-surface-container': '#FEEEAD',
+        'light-surface-container-high': '#F8E8A8',
+        'light-surface-container-highest': '#F2E3A3',
+        'light-on-surface': '#211B00',
+        'light-surface-variant': '#E0E5D1',
+        'light-on-surface-variant': '#44493A',
+        'light-outline': '#747969',
+        'light-outline-variant': '#C4C8B6',
+        'light-inverse-surface': '#393002',
+        'light-inverse-on-surface': '#FFF1BA',
+        'light-inverse-primary': '#AED371',
+        'dark-primary': '#CAF18B',
+        'dark-on-primary': '#233600',
+        'dark-primary-container': '#AFD472',
+        'dark-on-primary-container': '#233600',
+        'dark-secondary': '#D5C789',
+        'dark-on-secondary': '#393002',
+        'dark-secondary-container': '#504716',
+        'dark-on-secondary-container': '#F2E3A3',
+        'dark-tertiary': '#FFD8F7',
+        'dark-on-tertiary': '#531554',
+        'dark-tertiary-container': '#FDADF5',
+        'dark-on-tertiary-container': '#531554',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#181300',
+        'dark-on-background': '#F2E3A3',
+        'dark-surface': '#181300',
+        'dark-surface-dim': '#181300',
+        'dark-surface-bright': '#423909',
+        'dark-surface-container-lowest': '#120E00',
+        'dark-surface-container-low': '#211B00',
+        'dark-surface-container': '#261F00',
+        'dark-surface-container-high': '#322A00',
+        'dark-surface-container-highest': '#3D3505',
+        'dark-on-surface': '#F2E3A3',
+        'dark-surface-variant': '#44493A',
+        'dark-on-surface-variant': '#C4C8B6',
+        'dark-outline': '#8E9382',
+        'dark-outline-variant': '#44493A',
+        'dark-inverse-surface': '#F2E3A3',
+        'dark-inverse-on-surface': '#393002',
+        'dark-inverse-primary': '#496811',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Wellfleet"', 'sans-serif'],
+        'headline': ['"Wellfleet"', 'sans-serif'],
+        'title': ['"Fredoka"', 'sans-serif'],
+        'body': ['"Fredoka"', 'sans-serif'],
+        'label': ['"Fredoka"', 'sans-serif'],
+        'mono': ['"DM Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.15px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Fredoka:wght@400;500;600;700&amp;family=Wellfleet&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen w-full max-w-[390px] mx-auto bg-light-surface flex flex-col pb-40 relative">
+
+    <!-- CSKH Agent Header -->
+    <header class="sticky top-0 z-20 bg-light-surface-container-lowest px-page-margin py-3 flex items-center justify-between gap-3 border-b border-light-outline-variant/40">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="relative shrink-0">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCfGLeFRX9ZNEGrtxiDB_ONuzVYuWVx25k-JxSaPok4jg7a6Euv7lJMSgs3yDtDICKfMH8HOGAivgBelTv7NHc7YIHx0k-ZwSQISYDa231OqxnLhdwElQYo5w84zOGaJpsfRvOIKZ8lNtYTf4SUAUEB3Xk0rYwbWcPKUARPnnBC68_RQ3HmfB6fRDMdEshlmtAejQ0sIdtH0RtQa6nqjLC_ietSPf5aBsCh2PlC8q0n6JEMZSo" alt="Chuyên viên CSKH Thảo Vy" class="w-11 h-11 rounded-full object-cover" data-stitch-original-src="288d5891cc5c0862===../../images/cskh_avatar.jpg">
+          <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-success border-2 border-light-surface-container-lowest"></span>
+        </div>
+        <div class="flex flex-col min-w-0">
+          <h1 data-design-text-token="title-md" class="font-body text-title-md text-light-on-surface">Thảo Vy — CSKH Nhà Mộc</h1>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-success">Đang trực tuyến • Phản hồi trong 1 phút</span>
+        </div>
+      </div>
+
+      <button type="button" aria-label="Gọi tổng đài CSKH" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary-container text-light-on-primary-container shrink-0">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">call</span>
+      </button>
+    </header>
+
+    <!-- Linked Active Order Context -->
+    <div class="px-page-margin pt-3">
+      <a href="../order-tracking/TheoDoiGiaoHang.html" class="rounded-md bg-light-surface-container-low p-3 flex items-center justify-between gap-2 transition-colors duration-state-change hover:bg-light-surface-container">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="material-symbols-outlined text-title-lg text-light-primary shrink-0" aria-hidden="true">receipt_long</span>
+          <div class="flex flex-col min-w-0">
+            <span data-design-text-token="label-lg" class="font-body text-label-lg text-light-on-surface tabular-nums">Đơn #BNM-4829 • Đang giao</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Bếp Võ Văn Tần → 128 Nguyễn Đình Chiểu</span>
+          </div>
+        </div>
+        <span class="material-symbols-outlined text-title-md text-light-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+      </a>
+    </div>
+
+    <!-- Private 1-1 Chat Thread -->
+    <main id="chat-thread" class="flex-1 flex flex-col gap-3 px-page-margin pt-4">
+      <div class="mx-auto rounded-full bg-light-surface-container px-3 py-1">
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Hôm nay • 12:08</span>
+      </div>
+
+      <!-- Agent Message -->
+      <div class="flex items-end gap-2 max-w-[85%]">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCfGLeFRX9ZNEGrtxiDB_ONuzVYuWVx25k-JxSaPok4jg7a6Euv7lJMSgs3yDtDICKfMH8HOGAivgBelTv7NHc7YIHx0k-ZwSQISYDa231OqxnLhdwElQYo5w84zOGaJpsfRvOIKZ8lNtYTf4SUAUEB3Xk0rYwbWcPKUARPnnBC68_RQ3HmfB6fRDMdEshlmtAejQ0sIdtH0RtQa6nqjLC_ietSPf5aBsCh2PlC8q0n6JEMZSo" alt class="w-7 h-7 rounded-full object-cover shrink-0" data-stitch-original-src="288d5891cc5c0862===../../images/cskh_avatar.jpg">
+        <div class="rounded-md rounded-bl-sm bg-light-surface-container-lowest p-3 shadow-sm flex flex-col gap-1">
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Chào bạn! Thảo Vy từ Bếp Nhà Mộc rất vui được hỗ trợ riêng cho đơn hàng #BNM-4829 của bạn ạ.</p>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums self-end">12:08</span>
+        </div>
+      </div>
+
+      <!-- Customer Message -->
+      <div class="flex flex-col items-end gap-1 max-w-[85%] self-end">
+        <div class="rounded-md rounded-br-sm bg-light-primary text-light-on-primary p-3 shadow-sm flex flex-col gap-1">
+          <p data-design-text-token="body-md" class="font-body text-body-md">Nhờ bếp cho mình xin thêm 2 bịch nước mắm ớt với nhắn tài xế gọi trước khi tới sảnh A nha.</p>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-primary/80 tabular-nums self-end">12:09</span>
+        </div>
+      </div>
+
+      <!-- Agent Reply -->
+      <div class="flex items-end gap-2 max-w-[85%]">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCfGLeFRX9ZNEGrtxiDB_ONuzVYuWVx25k-JxSaPok4jg7a6Euv7lJMSgs3yDtDICKfMH8HOGAivgBelTv7NHc7YIHx0k-ZwSQISYDa231OqxnLhdwElQYo5w84zOGaJpsfRvOIKZ8lNtYTf4SUAUEB3Xk0rYwbWcPKUARPnnBC68_RQ3HmfB6fRDMdEshlmtAejQ0sIdtH0RtQa6nqjLC_ietSPf5aBsCh2PlC8q0n6JEMZSo" alt class="w-7 h-7 rounded-full object-cover shrink-0" data-stitch-original-src="288d5891cc5c0862===../../images/cskh_avatar.jpg">
+        <div class="rounded-md rounded-bl-sm bg-light-surface-container-lowest p-3 shadow-sm flex flex-col gap-1">
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Dạ mình đã báo Bếp Võ Văn Tần thêm 2 phần nước mắm ớt và gửi ghi chú sảnh A cho anh Minh Tuấn rồi ạ. Bạn yên tâm nhé!</p>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums self-end">12:10</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- Quick Reply Chips & Message Composer -->
+    <div class="fixed bottom-[72px] left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-light-surface border-t border-light-outline-variant/40 px-page-margin pt-2.5 pb-3 flex flex-col gap-2.5 z-20">
+      <div class="flex items-center gap-2 overflow-x-auto pb-0.5">
+        <button type="button" onclick="sendQuick(&#39;Cho mình xin thêm đũa muỗng&#39;)" class="rounded-full bg-light-surface-container-low text-light-on-surface px-3 py-1.5 font-body text-label-md shrink-0 hover:bg-light-surface-container">
+          <span data-design-text-token="label-md">Thêm đũa muỗng</span>
+        </button>
+        <button type="button" onclick="sendQuick(&#39;Đổi địa chỉ giao trên map&#39;)" class="rounded-full bg-light-surface-container-low text-light-on-surface px-3 py-1.5 font-body text-label-md shrink-0 hover:bg-light-surface-container">
+          <span data-design-text-token="label-md">Đổi địa chỉ giao</span>
+        </button>
+        <button type="button" onclick="sendQuick(&#39;Kiểm tra hóa đơn&#39;)" class="rounded-full bg-light-surface-container-low text-light-on-surface px-3 py-1.5 font-body text-label-md shrink-0 hover:bg-light-surface-container">
+          <span data-design-text-token="label-md">Kiểm tra hóa đơn</span>
+        </button>
+      </div>
+
+      <form onsubmit="handleSend(event)" class="flex items-center gap-2">
+        <button type="button" aria-label="Đính kèm hình ảnh" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-low text-light-on-surface-variant shrink-0">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add_photo_alternate</span>
+        </button>
+        <input id="chat-input" type="text" placeholder="Nhắn riêng cho CSKH..." class="flex-1 rounded-full border border-light-outline-variant bg-light-surface-container-lowest px-4 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none">
+        <button type="submit" aria-label="Gửi tin nhắn" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary text-light-on-primary shrink-0 active:scale-95">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">send</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Shared Bottom Navigation (4 Tabs) -->
+    <nav aria-label="Điều hướng chính" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-30 bg-light-surface-container-lowest border-t border-light-outline-variant/40 px-2 py-2 grid grid-cols-4 gap-1">
+      <a href="../home/TrangChuMuaSam.html" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="inline-flex items-center justify-center px-3.5 py-1 rounded-full">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">home</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-body text-label-md">Trang chủ</span>
+      </a>
+      <a href="../store-map/BanDoCuaHang.html" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="inline-flex items-center justify-center px-3.5 py-1 rounded-full">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">storefront</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-body text-label-md">Cửa hàng</span>
+      </a>
+      <a href="../order-tracking/TheoDoiGiaoHang.html" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="inline-flex items-center justify-center px-3.5 py-1 rounded-full">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">local_shipping</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-body text-label-md">Đơn hàng</span>
+      </a>
+      <a href="../support-chat/HoTroCSKH.html" aria-current="page" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-primary">
+        <span class="inline-flex items-center justify-center px-3.5 py-1 rounded-full bg-light-primary-container text-light-on-primary-container">
+          <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">support_agent</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-body text-label-md">Hỗ trợ</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    function appendMessage(text) {
+      const thread = document.getElementById('chat-thread');
+      const wrap = document.createElement('div');
+      wrap.className = 'flex flex-col items-end gap-1 max-w-[85%] self-end';
+      const bubble = document.createElement('div');
+      bubble.className = 'rounded-md rounded-br-sm bg-light-primary text-light-on-primary p-3 shadow-sm flex flex-col gap-1';
+      const p = document.createElement('p');
+      p.className = 'font-body text-body-md';
+      p.textContent = text;
+      const time = document.createElement('span');
+      time.className = 'font-mono text-mono-sm text-light-on-primary/80 tabular-nums self-end';
+      time.textContent = 'Vừa xong';
+      bubble.appendChild(p);
+      bubble.appendChild(time);
+      wrap.appendChild(bubble);
+      thread.appendChild(wrap);
+    }
+    function sendQuick(text) {
+      appendMessage(text);
+    }
+    function handleSend(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const val = input.value.trim();
+      if (!val) return;
+      appendMessage(val);
+      input.value = '';
+    }
+  </script>
+
+
+</body></html>

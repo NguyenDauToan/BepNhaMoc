@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+@theme {
+  --color-success: #2E7D32;
+  --color-on-success: #FFFFFF;
+  --color-warning: #C77700;
+  --color-on-warning: #232323;
+
+  --color-light-primary: #496811;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #AFD472;
+  --color-light-on-primary-container: #233600;
+  --color-light-secondary: #695E2B;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-secondary-container: #F2E3A3;
+  --color-light-on-secondary-container: #393002;
+  --color-light-tertiary: #884585;
+  --color-light-on-tertiary: #FFFFFF;
+  --color-light-tertiary-container: #FDADF5;
+  --color-light-on-tertiary-container: #531554;
+  --color-light-error: #BA1A1A;
+  --color-light-on-error: #FFFFFF;
+  --color-light-error-container: #FFDAD6;
+  --color-light-on-error-container: #410002;
+  --color-light-background: #FFF9ED;
+  --color-light-on-background: #211B00;
+  --color-light-surface: #FFF9ED;
+  --color-light-surface-dim: #EADA9B;
+  --color-light-surface-bright: #FFF9ED;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #FFF4CB;
+  --color-light-surface-container: #FEEEAD;
+  --color-light-surface-container-high: #F8E8A8;
+  --color-light-surface-container-highest: #F2E3A3;
+  --color-light-on-surface: #211B00;
+  --color-light-surface-variant: #E0E5D1;
+  --color-light-on-surface-variant: #44493A;
+  --color-light-outline: #747969;
+  --color-light-outline-variant: #C4C8B6;
+  --color-light-inverse-surface: #393002;
+  --color-light-inverse-on-surface: #FFF1BA;
+  --color-light-inverse-primary: #AED371;
+
+  --font-display: "Wellfleet", Georgia, serif;
+  --font-headline: "Wellfleet", Georgia, serif;
+  --font-title: "Fredoka", system-ui, sans-serif;
+  --font-body: "Fredoka", system-ui, sans-serif;
+  --font-label: "Fredoka", system-ui, sans-serif;
+  --font-mono: "DM Mono", monospace;
+
+  --radius-sm: 8px;
+  --radius-DEFAULT: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-light-surface);
+    color: var(--color-light-on-surface);
+    font-family: var(--font-body);
+  }
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+.material-symbols-filled {
+  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

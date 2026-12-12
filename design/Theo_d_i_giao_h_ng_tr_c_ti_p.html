@@ -1,0 +1,301 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Theo dõi giao hàng trực tiếp — Bếp Nhà Mộc</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="ede131cc671d3f75===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#2E7D32',
+        'on-success': '#FFFFFF',
+        'warning': '#C77700',
+        'on-warning': '#232323',
+        'light-primary': '#496811',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#AFD472',
+        'light-on-primary-container': '#233600',
+        'light-secondary': '#695E2B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F2E3A3',
+        'light-on-secondary-container': '#393002',
+        'light-tertiary': '#884585',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FDADF5',
+        'light-on-tertiary-container': '#531554',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#410002',
+        'light-background': '#FFF9ED',
+        'light-on-background': '#211B00',
+        'light-surface': '#FFF9ED',
+        'light-surface-dim': '#EADA9B',
+        'light-surface-bright': '#FFF9ED',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF4CB',
+        'light-surface-container': '#FEEEAD',
+        'light-surface-container-high': '#F8E8A8',
+        'light-surface-container-highest': '#F2E3A3',
+        'light-on-surface': '#211B00',
+        'light-surface-variant': '#E0E5D1',
+        'light-on-surface-variant': '#44493A',
+        'light-outline': '#747969',
+        'light-outline-variant': '#C4C8B6',
+        'light-inverse-surface': '#393002',
+        'light-inverse-on-surface': '#FFF1BA',
+        'light-inverse-primary': '#AED371',
+        'dark-primary': '#CAF18B',
+        'dark-on-primary': '#233600',
+        'dark-primary-container': '#AFD472',
+        'dark-on-primary-container': '#233600',
+        'dark-secondary': '#D5C789',
+        'dark-on-secondary': '#393002',
+        'dark-secondary-container': '#504716',
+        'dark-on-secondary-container': '#F2E3A3',
+        'dark-tertiary': '#FFD8F7',
+        'dark-on-tertiary': '#531554',
+        'dark-tertiary-container': '#FDADF5',
+        'dark-on-tertiary-container': '#531554',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#181300',
+        'dark-on-background': '#F2E3A3',
+        'dark-surface': '#181300',
+        'dark-surface-dim': '#181300',
+        'dark-surface-bright': '#423909',
+        'dark-surface-container-lowest': '#120E00',
+        'dark-surface-container-low': '#211B00',
+        'dark-surface-container': '#261F00',
+        'dark-surface-container-high': '#322A00',
+        'dark-surface-container-highest': '#3D3505',
+        'dark-on-surface': '#F2E3A3',
+        'dark-surface-variant': '#44493A',
+        'dark-on-surface-variant': '#C4C8B6',
+        'dark-outline': '#8E9382',
+        'dark-outline-variant': '#44493A',
+        'dark-inverse-surface': '#F2E3A3',
+        'dark-inverse-on-surface': '#393002',
+        'dark-inverse-primary': '#496811',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Wellfleet"', 'sans-serif'],
+        'headline': ['"Wellfleet"', 'sans-serif'],
+        'title': ['"Fredoka"', 'sans-serif'],
+        'body': ['"Fredoka"', 'sans-serif'],
+        'label': ['"Fredoka"', 'sans-serif'],
+        'mono': ['"DM Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.15px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Fredoka:wght@400;500;600;700&amp;family=Wellfleet&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen w-full max-w-[390px] mx-auto bg-light-surface flex flex-col pb-24 relative">
+
+    <!-- Top Half: Live Route on Google Maps -->
+    <section aria-label="Bản đồ theo dõi tài xế trực tiếp" class="relative w-full min-h-[320px] bg-light-surface-variant overflow-hidden">
+      <svg viewBox="0 0 390 320" class="w-full h-full object-cover absolute inset-0" aria-hidden="true">
+        <rect width="390" height="320" fill="#EAE6DA"></rect>
+        <rect x="28" y="42" width="76" height="54" rx="8" fill="#D5E5C5"></rect>
+        <rect x="275" y="195" width="84" height="60" rx="8" fill="#D5E5C5"></rect>
+        <path d="M0 78 L390 78 M0 165 L390 165 M0 245 L390 245" stroke="#FFFFFF" stroke-width="7"></path>
+        <path d="M110 0 L110 320 M240 0 L240 320" stroke="#FFFFFF" stroke-width="7"></path>
+        <!-- Live Delivery Route Polyline -->
+        <path d="M90 190 L110 165 L240 165 L240 105 L295 105" stroke="#496811" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
+        <path d="M90 190 L110 165 L175 165" stroke="#AFD472" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
+      </svg>
+
+      <!-- Top Floating ETA Pill -->
+      <div class="relative z-10 p-page-margin flex items-center justify-between gap-2">
+        <div class="rounded-full bg-light-surface-container-lowest px-4 py-2 shadow-md flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-success shrink-0"></span>
+          <span data-design-text-token="label-lg" class="font-body text-label-lg text-light-on-surface tabular-nums">Còn 8 phút • 650 m</span>
+        </div>
+        <span data-design-text-token="mono-sm" class="rounded-full bg-light-surface-container-lowest px-3 py-2 font-mono text-mono-sm text-light-primary shadow-md tabular-nums">#BNM-4829</span>
+      </div>
+
+      <!-- Store Origin Pin -->
+      <div class="absolute left-16 top-44 z-10 flex flex-col items-center">
+        <span class="w-8 h-8 rounded-full bg-light-surface-container-lowest text-light-primary shadow-md flex items-center justify-center border border-light-primary">
+          <span class="material-symbols-outlined text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">storefront</span>
+        </span>
+      </div>
+
+      <!-- Live Moving Driver Scooter Pin -->
+      <div class="absolute left-40 top-36 z-10 flex flex-col items-center">
+        <span class="w-10 h-10 rounded-full bg-light-primary text-light-on-primary shadow-lg flex items-center justify-center ring-4 ring-light-primary-container">
+          <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">two_wheeler</span>
+        </span>
+      </div>
+
+      <!-- Customer Destination Pin -->
+      <div class="absolute left-72 top-20 z-10 flex flex-col items-center">
+        <span class="w-8 h-8 rounded-full bg-light-tertiary text-light-on-tertiary shadow-md flex items-center justify-center">
+          <span class="material-symbols-outlined text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+        </span>
+      </div>
+
+      <div class="absolute bottom-3 left-4 z-10 rounded-sm bg-light-surface-container-lowest/90 px-2 py-0.5 shadow-sm">
+        <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface-variant">Google Maps Live</span>
+      </div>
+    </section>
+
+    <!-- Bottom Half: Live Order Progress & Driver Info -->
+    <main class="flex flex-col gap-4 px-page-margin pt-4 -mt-3 rounded-t-xl bg-light-surface relative z-10">
+      <div class="w-10 h-1 rounded-full bg-light-outline-variant mx-auto"></div>
+
+      <!-- Status Header & 4-step Progress -->
+      <section class="rounded-md bg-light-surface-container-lowest p-4 shadow-sm flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Tài xế đang trên đường giao</h1>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Dự kiến đến 128 Nguyễn Đình Chiểu lúc 12:18</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-4 gap-1.5 pt-1">
+          <div class="flex flex-col gap-1">
+            <div class="h-1.5 rounded-full bg-light-primary"></div>
+            <span data-design-text-token="label-md" class="font-body text-label-md text-light-primary">Đã nhận</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <div class="h-1.5 rounded-full bg-light-primary"></div>
+            <span data-design-text-token="label-md" class="font-body text-label-md text-light-primary">Đang nấu</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <div class="h-1.5 rounded-full bg-light-primary"></div>
+            <span data-design-text-token="label-md" class="font-body text-label-md text-light-primary">Đang giao</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <div class="h-1.5 rounded-full bg-light-surface-variant"></div>
+            <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface-variant">Hoàn tất</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Driver Info Card -->
+      <section class="rounded-md bg-light-surface-container-lowest p-4 shadow-sm flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBti9F41XK-1VfVxos7EXFfE7DMX4XkGQZGD8rThhT2VRDyo_oSubUKM_PEivvv1ynm4q64XRDbH7P0r3NjoL_yJ8IFhJSeJuhMQFOVouDYScv4PaC-vjyJI4AxJp91oDgLD1Id-HY_1Jq_f19rLdQuTGz9Ht9HOjajdcR3sTxjkd3t-1meud5eRLPOJXBbXieahM2QSnIs0m9HAfSnov0T2G7pP8lJ9gQ_x32CXrHrOYpxyz7Gv7tl" alt="Tài xế Nguyễn Minh Tuấn" class="w-12 h-12 rounded-full object-cover shrink-0" data-stitch-original-src="522de3380d39a243===../../images/driver_avatar.jpg">
+          <div class="flex flex-col min-w-0">
+            <h2 data-design-text-token="title-md" class="font-body text-title-md text-light-on-surface">Nguyễn Minh Tuấn</h2>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">4.9 ★ • Biển số 59X3-482.19</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" aria-label="Gọi điện cho tài xế" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary-container text-light-on-primary-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">call</span>
+          </button>
+          <a href="../support-chat/HoTroCSKH.html" aria-label="Nhắn tin CSKH về đơn hàng" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-secondary-container text-light-on-secondary-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Order Summary + CSKH Escalation -->
+      <section class="rounded-md bg-light-surface-container-low p-4 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="title-md" class="font-body text-title-md text-light-on-surface">Chi tiết đơn hàng</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary tabular-nums">132.000đ</span>
+        </div>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">2x Cơm tấm sườn bì chả • 1x Trà tắc mật ong</p>
+        <a href="../support-chat/HoTroCSKH.html" class="inline-flex items-center gap-1.5 text-light-primary font-body text-label-lg pt-1">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">support_agent</span>
+          <span data-design-text-token="label-lg">Cần hỗ trợ đơn này? Nhắn riêng cho CSKH</span>
+        </a>
+      </section>
+    </main>
+
+    <!-- Shared Bottom Navigation (4 Tabs) -->
+    <nav aria-label="Điều hướng chính" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-30 bg-light-surface-container-lowest border-t border-light-outline-variant/40 px-2 py-2 grid grid-cols-4 gap-1">
+      <a href="../home/TrangChuMuaSam.html" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="inline-flex items-center justify-center px-3.5 py-1 rounded-full">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">home</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-body text-label-md">Trang chủ</span>
+      </a>
+      <a href="../store-map/BanDoCuaHang.html" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="inline-flex items-center justify-center px-3.5 py-1 rounded-full">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">storefront</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-body text-label-md">Cửa hàng</span>
+      </a>
+      <a href="../order-tracking/TheoDoiGiaoHang.html" aria-current="page" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-primary">
+        <span class="inline-flex items-center justify-center px-3.5 py-1 rounded-full bg-light-primary-container text-light-on-primary-container">
+          <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">local_shipping</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-body text-label-md">Đơn hàng</span>
+      </a>
+      <a href="../support-chat/HoTroCSKH.html" class="flex flex-col items-center justify-center gap-0.5 py-1 text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="inline-flex items-center justify-center px-3.5 py-1 rounded-full">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">support_agent</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-body text-label-md">Hỗ trợ</span>
+      </a>
+    </nav>
+  </div>
+
+
+</body></html>
