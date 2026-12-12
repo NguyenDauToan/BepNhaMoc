@@ -4,7 +4,10 @@ import {
   ChatMessage,
   DeliveryAddress,
   Dish,
+  PastOrder,
   StoreBranch,
+  UserProfile,
+  Voucher,
 } from '../types';
 
 export const IMAGES = {
@@ -16,6 +19,8 @@ export const IMAGES = {
   driverAvatar: '/src/assets/images/driver_avatar_1797094132660.jpg',
   cskhAvatar:
     'https://lh3.googleusercontent.com/aida/ALJJyrCfGLeFRX9ZNEGrtxiDB_ONuzVYuWVx25k-JxSaPok4jg7a6Euv7lJMSgs3yDtDICKfMH8HOGAivgBelTv7NHc7YIHx0k-ZwSQISYDa231OqxnLhdwElQYo5w84zOGaJpsfRvOIKZ8lNtYTf4SUAUEB3Xk0rYwbWcPKUARPnnBC68_RQ3HmfB6fRDMdEshlmtAejQ0sIdtH0RtQa6nqjLC_ietSPf5aBsCh2PlC8q0n6JEMZSo',
+  userAvatar:
+    'https://lh3.googleusercontent.com/aida/ALJJyrAVvyjg4QGx7NqRdKsekNuQiAgE2AqbNbna2kUyjeKrjm2MfuBRm5IqGnysQxWp2eeXlUkwIGy2alBWwiQ6IsT1vfqi9sZKjKT0c4UmybCKJQcf70uVAjyn5AX6qmVhemOqiku_Ui4K13UBHTALaZNahihFGywH1h1FWE1XHmFEs-5R01oQEdUPlFWeFUBelqct8SnVWqdrCSSOvSNUdHzEI9aAjuvkqvCPHrJQ3o2iJAMeKvuB',
 };
 
 export function formatVND(value: number): string {
@@ -256,5 +261,62 @@ export const INITIAL_CHAT_MESSAGES: ChatMessage[] = [
     sender: 'agent',
     text: 'Dạ mình đã báo Bếp Võ Văn Tần thêm 2 phần nước mắm ớt và gửi ghi chú sảnh A cho anh Minh Tuấn rồi ạ. Bạn yên tâm nhé!',
     time: '12:10',
+  },
+];
+
+export const INITIAL_USER_PROFILE: UserProfile = {
+  name: 'Nguyễn Minh Anh',
+  phone: '0908 412 889',
+  tier: 'Thành viên Thân Thiết',
+  points: 340,
+  avatar: IMAGES.userAvatar,
+  signedIn: true,
+};
+
+export const AVAILABLE_VOUCHERS: Voucher[] = [
+  {
+    id: 'v-nhamoc20',
+    code: 'NHAMOC20',
+    title: 'Giảm 20.000đ cho bữa trưa',
+    desc: 'Áp dụng cho đơn từ 80.000đ tại mọi chi nhánh Bếp Nhà Mộc',
+    discount: 20000,
+    minOrder: 80000,
+    expiry: 'HSD: 31/12/2026',
+  },
+  {
+    id: 'v-thanthiet20',
+    code: 'THANTHIET20',
+    title: 'Ưu đãi Thành viên Thân Thiết 20.000đ',
+    desc: 'Áp dụng cho đơn từ 60.000đ khi đặt giao tận nơi',
+    discount: 20000,
+    minOrder: 60000,
+    expiry: 'HSD: 15/01/2027',
+  },
+];
+
+export const PAST_ORDERS: PastOrder[] = [
+  {
+    id: '#BNM-4792',
+    date: 'Hôm qua • 11:52',
+    storeShortName: 'Bếp Võ Văn Tần',
+    itemsSummary: '1x Cơm tấm sườn bì chả • 1x Trà tắc mật ong',
+    total: 89000,
+    dishIds: ['com-tam-suon-bi-cha', 'tra-tac-mat-ong'],
+  },
+  {
+    id: '#BNM-4718',
+    date: '09/12 • 12:15',
+    storeShortName: 'Bếp Võ Văn Tần',
+    itemsSummary: '1x Bún thịt nướng chả giò • 1x Bánh mì chảo đặc biệt',
+    total: 106000,
+    dishIds: ['bun-thit-nuong-cha-gio', 'banh-mi-chao-dac-biet'],
+  },
+  {
+    id: '#BNM-4650',
+    date: '05/12 • 18:20',
+    storeShortName: 'Bếp Hai Bà Trưng',
+    itemsSummary: '2x Bún thịt nướng chả giò • 2x Trà tắc mật ong',
+    total: 154000,
+    dishIds: ['bun-thit-nuong-cha-gio', 'tra-tac-mat-ong'],
   },
 ];

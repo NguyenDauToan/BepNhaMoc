@@ -3,7 +3,36 @@ export type ScreenId =
   | 'store-map'
   | 'address-picker'
   | 'order-tracking'
-  | 'support-chat';
+  | 'support-chat'
+  | 'profile';
+
+export interface UserProfile {
+  name: string;
+  phone: string;
+  tier: string;
+  points: number;
+  avatar: string;
+  signedIn: boolean;
+}
+
+export interface Voucher {
+  id: string;
+  code: string;
+  title: string;
+  desc: string;
+  discount: number;
+  minOrder: number;
+  expiry: string;
+}
+
+export interface PastOrder {
+  id: string;
+  date: string;
+  storeShortName: string;
+  itemsSummary: string;
+  total: number;
+  dishIds: string[];
+}
 
 export type DishCategory = 'all' | 'com' | 'bun' | 'drink';
 

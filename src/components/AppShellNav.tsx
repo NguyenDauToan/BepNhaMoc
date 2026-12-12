@@ -5,8 +5,6 @@ import { Icon } from './Icon';
 interface AppShellNavProps {
   activeScreen: ScreenId;
   onNavigate: (screen: ScreenId) => void;
-  cartCount?: number;
-  onOpenCart?: () => void;
 }
 
 const NAV_TABS: Array<{
@@ -18,6 +16,7 @@ const NAV_TABS: Array<{
   { id: 'store-map', label: 'Cửa hàng', icon: 'storefront' },
   { id: 'order-tracking', label: 'Đơn hàng', icon: 'local_shipping' },
   { id: 'support-chat', label: 'Hỗ trợ', icon: 'support_agent' },
+  { id: 'profile', label: 'Tài khoản', icon: 'person' },
 ];
 
 export const AppShellNav: React.FC<AppShellNavProps> = ({
@@ -31,7 +30,7 @@ export const AppShellNav: React.FC<AppShellNavProps> = ({
   return (
     <nav
       aria-label="Điều hướng chính"
-      className="shrink-0 w-full z-30 bg-light-surface-container-lowest/95 backdrop-blur-md border-t border-light-outline-variant/40 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-4 gap-1"
+      className="shrink-0 w-full z-30 bg-light-surface-container-lowest/95 backdrop-blur-md border-t border-light-outline-variant/40 px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-0.5"
     >
       {NAV_TABS.map((tab) => {
         const isActive = activeScreen === tab.id;
@@ -48,7 +47,7 @@ export const AppShellNav: React.FC<AppShellNavProps> = ({
             }`}
           >
             <span
-              className={`inline-flex items-center justify-center px-3.5 py-1 rounded-full transition-colors duration-150 ${
+              className={`inline-flex items-center justify-center px-3 py-1 rounded-full transition-colors duration-150 ${
                 isActive
                   ? 'bg-light-primary-container text-light-on-primary-container'
                   : ''
@@ -56,7 +55,7 @@ export const AppShellNav: React.FC<AppShellNavProps> = ({
             >
               <Icon name={tab.icon} filled={isActive} className="text-[20px]" />
             </span>
-            <span className="font-body text-[12px] leading-[16px] font-medium whitespace-nowrap">
+            <span className="font-body text-[11px] leading-[15px] font-medium whitespace-nowrap">
               {tab.label}
             </span>
           </button>

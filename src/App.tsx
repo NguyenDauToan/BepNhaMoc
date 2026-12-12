@@ -5,11 +5,13 @@ import { CartDrawer } from './components/CartDrawer';
 import { DishDetailModal } from './components/DishDetailModal';
 import { Icon } from './components/Icon';
 import {
+  DISHES,
   formatVND,
   IMAGES,
   INITIAL_ACTIVE_ORDER,
   INITIAL_CART,
   INITIAL_CHAT_MESSAGES,
+  INITIAL_USER_PROFILE,
   SAVED_ADDRESSES,
   STORES,
 } from './data/bepNhaMocData';
@@ -18,6 +20,7 @@ import { HomeScreen } from './pages/HomeScreen';
 import { OrderTrackingScreen } from './pages/OrderTrackingScreen';
 import { StoreMapScreen } from './pages/StoreMapScreen';
 import { SupportChatScreen } from './pages/SupportChatScreen';
+import { UserProfileScreen } from './pages/UserProfileScreen';
 import {
   ActiveOrder,
   CartItem,
@@ -26,11 +29,14 @@ import {
   Dish,
   DishOption,
   OrderStage,
+  PastOrder,
   ScreenId,
   StoreBranch,
+  UserProfile,
+  Voucher,
 } from './types';
 
-const STORAGE_KEY = 'bep_nha_moc_state_v1';
+const STORAGE_KEY = 'bep_nha_moc_state_v2';
 
 function buildInitialAddress(): DeliveryAddress {
   return {
@@ -127,6 +133,35 @@ export default function App() {
     return INITIAL_CHAT_MESSAGES;
   });
 
+  const [userProfile, setUserProfile] = useState<UserProfile>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed.userProfile?.name) return parsed.userProfile;
+      }
+    } catch {
+      // ignore
+    }
+    return INITIAL_USER_PROFILE;
+  });
+
+  const [deliveryNotifEnabled, setDeliveryNotifEnabled] = useState<boolean>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.deliveryNotifEnabled === 'boolean') {
+          return parsed.deliveryNotifEnabled;
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return true;
+  });
+
+  const [appliedVoucher, setAppliedVoucher] = useState<Voucher | null>(null);
   const [agentTyping, setAgentTyping] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [detailDish, setDetailDish] = useState<Dish | null>(null);
@@ -142,12 +177,22 @@ export default function App() {
           deliveryAddress,
           activeOrder,
           chatMessages,
+          userProfile,
+          deliveryNotifEnabled,
         }),
       );
     } catch {
       // ignore storage quota errors
     }
-  }, [cart, selectedStore.id, deliveryAddress, activeOrder, chatMessages]);
+  }, [
+    cart,
+    selectedStore.id,
+    deliveryAddress,
+    activeOrder,
+    chatMessages,
+    userProfile,
+    deliveryNotifEnabled,
+  ]);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -236,7 +281,11 @@ export default function App() {
   const handlePlaceOrder = (paymentMethod: 'COD' | 'BANK', note: string) => {
     if (cart.length === 0) return;
     const summary = cart.map((i) => `${i.quantity}x ${i.name}`).join(' • ');
-    const orderTotal = cartTotal + 12000;
+    const discount =
+      appliedVoucher && cartTotal >= appliedVoucher.minOrder
+        ? appliedVoucher.discount
+        : 0;
+    const orderTotal = Math.max(0, cartTotal + 12000 - discount);
     const newCode = `#BNM-${Math.floor(4830 + Math.random() * 500)}`;
     const now = new Date();
     const eta = new Date(now.getTime() + 18 * 60000);
@@ -270,10 +319,45 @@ export default function App() {
     }
 
     setActiveOrder(nextOrder);
+    setUserProfile((prev) => ({ ...prev, points: prev.points + 25 }));
+    setAppliedVoucher(null);
     setCart([]);
     setCartOpen(false);
     setActiveScreen('order-tracking');
-    showToast(`Đặt đơn ${newCode} thành công!`);
+    showToast(`Đặt đơn ${newCode} thành công! (+25 điểm)`);
+  };
+
+  const handleReorderPastOrder = (past: PastOrder) => {
+    const matched = past.dishIds
+      .map((id) => DISHES.find((d) => d.id === id))
+      .filter((d): d is Dish => Boolean(d));
+    matched.forEach((dish) => {
+      const key = `${dish.id}::base`;
+      setCart((prev) => {
+        const existing = prev.find((i) => i.key === key);
+        if (existing) {
+          return prev.map((i) =>
+            i.key === key ? { ...i, quantity: i.quantity + 1 } : i,
+          );
+        }
+        return [
+          ...prev,
+          {
+            key,
+            dishId: dish.id,
+            name: dish.name,
+            image: dish.image,
+            basePrice: dish.price,
+            extras: [],
+            note: '',
+            quantity: 1,
+          },
+        ];
+      });
+    });
+    setActiveScreen('home');
+    setCartOpen(true);
+    showToast(`Đã thêm lại món từ đơn ${past.id}`);
   };
 
   const handleSendChatMessage = (text: string, attachmentImage?: string) => {
@@ -311,7 +395,7 @@ export default function App() {
 
   return (
     <div className="min-h-[100dvh] w-full bg-[#EFE7D2] sm:py-4 sm:px-4 flex items-center justify-center">
-      {/* Native Mobile App Shell (full-screen on mobile, crisp 412px mobile frame on desktop) */}
+      {/* Native Mobile App Shell */}
       <div className="relative w-full h-[100dvh] sm:w-[412px] sm:h-[min(860px,calc(100dvh-32px))] bg-light-surface text-light-on-surface flex flex-col overflow-hidden sm:rounded-[32px] sm:shadow-2xl sm:border sm:border-light-outline-variant/70">
         {/* Screen Viewport with smooth mobile transitions */}
         <div className="relative flex-1 min-h-0 overflow-hidden">
@@ -379,11 +463,53 @@ export default function App() {
                   onNavigate={setActiveScreen}
                 />
               )}
+
+              {activeScreen === 'profile' && (
+                <UserProfileScreen
+                  profile={userProfile}
+                  deliveryAddress={deliveryAddress}
+                  activeOrder={activeOrder}
+                  deliveryNotifEnabled={deliveryNotifEnabled}
+                  appliedVoucher={appliedVoucher}
+                  onUpdateProfile={(next) => {
+                    setUserProfile((prev) => ({ ...prev, ...next }));
+                    if (next.signedIn === false) {
+                      showToast('Đã đăng xuất tài khoản');
+                    } else if (next.signedIn === true) {
+                      showToast('Chào mừng bạn quay lại!');
+                    } else {
+                      showToast('Đã cập nhật hồ sơ');
+                    }
+                  }}
+                  onSelectSavedAddress={(addr) => setDeliveryAddress(addr)}
+                  onToggleDeliveryNotif={() => {
+                    setDeliveryNotifEnabled((prev) => {
+                      const next = !prev;
+                      showToast(
+                        next
+                          ? 'Đã bật thông báo giao hàng'
+                          : 'Đã tắt thông báo giao hàng',
+                      );
+                      return next;
+                    });
+                  }}
+                  onApplyVoucher={(voucher) => {
+                    setAppliedVoucher(voucher);
+                    if (voucher) {
+                      showToast(`Đã áp dụng mã ${voucher.code}`);
+                    } else {
+                      showToast('Đã bỏ mã giảm giá');
+                    }
+                  }}
+                  onReorderPastOrder={handleReorderPastOrder}
+                  onNavigate={setActiveScreen}
+                />
+              )}
             </motion.div>
           </AnimatePresence>
         </div>
 
-        {/* Shared 4-Tab Mobile Bottom Navigation */}
+        {/* Shared 5-Tab Mobile Bottom Navigation */}
         <AppShellNav activeScreen={activeScreen} onNavigate={setActiveScreen} />
 
         {/* In-Frame Mobile Bottom Sheets */}
@@ -395,6 +521,8 @@ export default function App() {
           onClearCart={() => setCart([])}
           selectedStore={selectedStore}
           deliveryAddress={deliveryAddress}
+          appliedVoucher={appliedVoucher}
+          onRemoveVoucher={() => setAppliedVoucher(null)}
           onChangeAddress={() => setActiveScreen('address-picker')}
           onChangeStore={() => setActiveScreen('store-map')}
           onPlaceOrder={handlePlaceOrder}

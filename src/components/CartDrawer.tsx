@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { formatVND } from '../data/bepNhaMocData';
-import { CartItem, DeliveryAddress, StoreBranch } from '../types';
+import { CartItem, DeliveryAddress, StoreBranch, Voucher } from '../types';
 import { Icon } from './Icon';
 import { SafeImage } from './SafeImage';
 
@@ -13,6 +13,8 @@ interface CartDrawerProps {
   onClearCart: () => void;
   selectedStore: StoreBranch;
   deliveryAddress: DeliveryAddress;
+  appliedVoucher: Voucher | null;
+  onRemoveVoucher: () => void;
   onChangeAddress: () => void;
   onChangeStore: () => void;
   onPlaceOrder: (paymentMethod: 'COD' | 'BANK', note: string) => void;
@@ -26,6 +28,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onClearCart,
   selectedStore,
   deliveryAddress,
+  appliedVoucher,
+  onRemoveVoucher,
   onChangeAddress,
   onChangeStore,
   onPlaceOrder,
@@ -42,7 +46,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     return sum + (item.basePrice + extrasPrice) * item.quantity;
   }, 0);
   const deliveryFee = items.length > 0 ? 12000 : 0;
-  const total = subtotal + deliveryFee;
+  const voucherDiscount =
+    appliedVoucher && subtotal >= appliedVoucher.minOrder
+      ? appliedVoucher.discount
+      : 0;
+  const total = Math.max(0, subtotal + deliveryFee - voucherDiscount);
 
   return (
     <AnimatePresence>
@@ -296,6 +304,25 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         {formatVND(deliveryFee)}
                       </span>
                     </div>
+                    {appliedVoucher && (
+                      <div className="flex items-center justify-between text-light-tertiary">
+                        <span className="flex items-center gap-1.5 text-xs font-medium">
+                          <span>Mã {appliedVoucher.code}</span>
+                          <button
+                            type="button"
+                            onClick={onRemoveVoucher}
+                            className="underline text-light-on-surface-variant cursor-pointer"
+                          >
+                            Bỏ
+                          </button>
+                        </span>
+                        <span className="font-mono tabular-nums text-xs font-semibold">
+                          {voucherDiscount > 0
+                            ? `-${formatVND(voucherDiscount)}`
+                            : `Chưa đủ ${formatVND(appliedVoucher.minOrder)}`}
+                        </span>
+                      </div>
+                    )}
                     <div className="h-px bg-light-outline-variant/40 my-1" />
                     <div className="flex items-center justify-between font-semibold text-light-on-surface text-base">
                       <span>Tổng thanh toán</span>
