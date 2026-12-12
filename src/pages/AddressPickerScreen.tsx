@@ -10,11 +10,26 @@ interface AddressPickerScreenProps {
 }
 
 const MAP_STREETS = [
-  { title: '128 Nguyễn Đình Chiểu', sub: 'Phường Võ Thị Sáu, Quận 3, TP. Hồ Chí Minh • Cách Bếp Võ Văn Tần 850 m' },
-  { title: '214 Võ Văn Tần', sub: 'Phường 5, Quận 3, TP. Hồ Chí Minh • Cách Bếp Võ Văn Tần 120 m' },
-  { title: '72 Pasteur', sub: 'Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh • Cách Bếp Hai Bà Trưng 920 m' },
-  { title: '198 Hai Bà Trưng', sub: 'Phường Đa Kao, Quận 1, TP. Hồ Chí Minh • Cách Bếp Hai Bà Trưng 340 m' },
-  { title: '86 Trương Định', sub: 'Phường Võ Thị Sáu, Quận 3, TP. Hồ Chí Minh • Cách Bếp Võ Văn Tần 520 m' },
+  {
+    title: '128 Nguyễn Đình Chiểu',
+    sub: 'Phường Võ Thị Sáu, Quận 3, TP. Hồ Chí Minh • Cách Bếp Võ Văn Tần 850 m',
+  },
+  {
+    title: '214 Võ Văn Tần',
+    sub: 'Phường 5, Quận 3, TP. Hồ Chí Minh • Cách Bếp Võ Văn Tần 120 m',
+  },
+  {
+    title: '72 Pasteur',
+    sub: 'Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh • Cách Bếp Hai Bà Trưng 920 m',
+  },
+  {
+    title: '198 Hai Bà Trưng',
+    sub: 'Phường Đa Kao, Quận 1, TP. Hồ Chí Minh • Cách Bếp Hai Bà Trưng 340 m',
+  },
+  {
+    title: '86 Trương Định',
+    sub: 'Phường Võ Thị Sáu, Quận 3, TP. Hồ Chí Minh • Cách Bếp Võ Văn Tần 520 m',
+  },
 ];
 
 export const AddressPickerScreen: React.FC<AddressPickerScreenProps> = ({
@@ -41,8 +56,14 @@ export const AddressPickerScreen: React.FC<AddressPickerScreenProps> = ({
   const handleMapClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!mapRef.current) return;
     const rect = mapRef.current.getBoundingClientRect();
-    const xPct = Math.min(88, Math.max(12, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
-    const yPct = Math.min(82, Math.max(24, Math.round(((e.clientY - rect.top) / rect.height) * 100)));
+    const xPct = Math.min(
+      88,
+      Math.max(12, Math.round(((e.clientX - rect.left) / rect.width) * 100)),
+    );
+    const yPct = Math.min(
+      82,
+      Math.max(24, Math.round(((e.clientY - rect.top) / rect.height) * 100)),
+    );
 
     const lat = (10.772 + (100 - yPct) * 0.00018).toFixed(4);
     const lng = (106.682 + xPct * 0.00016).toFixed(4);
@@ -74,20 +95,21 @@ export const AddressPickerScreen: React.FC<AddressPickerScreenProps> = ({
     setDraftAddress({
       ...defaultOffice,
       label: '128 Nguyễn Đình Chiểu',
-      fullAddress: 'Phường Võ Thị Sáu, Quận 3, TP. Hồ Chí Minh • Cách Bếp Võ Văn Tần 850 m',
+      fullAddress:
+        'Phường Võ Thị Sáu, Quận 3, TP. Hồ Chí Minh • Cách Bếp Võ Văn Tần 850 m',
       driverNote: draftAddress.driverNote,
     });
   };
 
   return (
-    <div className="flex flex-col min-h-screen pb-24 lg:pb-8">
+    <div className="h-full flex flex-col bg-light-surface">
       {/* Contextual Task Flow Header */}
-      <header className="sticky top-0 z-20 bg-light-surface/95 backdrop-blur-md px-4 lg:px-8 py-3 flex items-center gap-3 border-b border-light-outline-variant/40">
+      <header className="shrink-0 z-20 bg-light-surface/95 backdrop-blur-md px-4 py-3 flex items-center gap-3 border-b border-light-outline-variant/40">
         <button
           type="button"
           onClick={() => onNavigate('home')}
           aria-label="Quay lại trang chủ"
-          className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors cursor-pointer"
+          className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-low text-light-on-surface active:scale-95 transition-transform cursor-pointer"
         >
           <Icon name="arrow_back" className="text-[20px]" />
         </button>
@@ -96,13 +118,14 @@ export const AddressPickerScreen: React.FC<AddressPickerScreenProps> = ({
         </h1>
       </header>
 
-      <div className="flex flex-col lg:grid lg:grid-cols-12 lg:gap-6 lg:px-8 lg:py-6 max-w-6xl w-full mx-auto flex-1">
+      {/* Scrollable Map + Bottom Sheet Content */}
+      <div className="flex-1 overflow-y-auto no-scrollbar flex flex-col">
         {/* Interactive Google Maps Pin Picker */}
         <section
           ref={mapRef}
           onClick={handleMapClick}
           aria-label="Chọn điểm ghim trên Google Maps"
-          className="relative w-full min-h-[290px] lg:min-h-[560px] lg:col-span-7 lg:rounded-3xl bg-light-surface-variant overflow-hidden cursor-crosshair lg:shadow-sm"
+          className="relative w-full h-[290px] shrink-0 bg-light-surface-variant overflow-hidden cursor-crosshair"
         >
           <svg
             viewBox="0 0 390 290"
@@ -129,10 +152,7 @@ export const AddressPickerScreen: React.FC<AddressPickerScreenProps> = ({
           </svg>
 
           {/* Floating Address Search Input */}
-          <div
-            className="relative z-20 p-4"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="relative z-20 p-4" onClick={(e) => e.stopPropagation()}>
             <div className="relative flex items-center">
               <Icon
                 name="search"
@@ -194,9 +214,9 @@ export const AddressPickerScreen: React.FC<AddressPickerScreenProps> = ({
             <span className="w-3 h-1.5 rounded-full bg-light-on-surface/30 -mt-1" />
           </div>
 
-          <div className="absolute bottom-4 left-4 z-10 rounded-lg bg-light-surface-container-lowest/90 px-2.5 py-1 shadow-sm pointer-events-none">
+          <div className="absolute bottom-5 left-4 z-10 rounded-lg bg-light-surface-container-lowest/90 px-2 py-0.5 shadow-sm pointer-events-none">
             <span className="font-body text-[12px] font-medium text-light-on-surface-variant">
-              Google Maps • Chạm để đổi ghim
+              Google Maps • Chạm để ghim
             </span>
           </div>
 
@@ -207,15 +227,15 @@ export const AddressPickerScreen: React.FC<AddressPickerScreenProps> = ({
               handleUseGps();
             }}
             aria-label="Lấy vị trí GPS hiện tại"
-            className="absolute bottom-4 right-4 z-10 inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest text-light-on-surface shadow-md active:scale-95 cursor-pointer"
+            className="absolute bottom-5 right-4 z-10 inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest text-light-on-surface shadow-md active:scale-95 cursor-pointer"
           >
             <Icon name="my_location" className="text-[18px] text-light-primary" />
           </button>
         </section>
 
-        {/* Bottom Sheet Details / Desktop Right Column */}
-        <main className="flex flex-col gap-4 px-4 lg:px-0 pt-4 lg:pt-0 -mt-3 lg:mt-0 rounded-t-3xl lg:rounded-none bg-light-surface relative z-10 lg:col-span-5">
-          <div className="w-10 h-1 rounded-full bg-light-outline-variant mx-auto lg:hidden" />
+        {/* Bottom Sheet Details */}
+        <main className="flex flex-col gap-4 px-4 pt-3.5 pb-6 -mt-4 rounded-t-3xl bg-light-surface relative z-10 flex-1">
+          <div className="w-10 h-1 rounded-full bg-light-outline-variant mx-auto" />
 
           {/* Selected Coordinates & Address Card */}
           <section className="rounded-2xl bg-light-surface-container-lowest p-4 shadow-sm flex flex-col gap-2">
@@ -264,7 +284,7 @@ export const AddressPickerScreen: React.FC<AddressPickerScreenProps> = ({
                     key={saved.id}
                     type="button"
                     onClick={() => handlePickSpot(saved)}
-                    className={`w-full rounded-2xl p-3.5 flex items-center gap-3 text-left transition-colors duration-120 cursor-pointer ${
+                    className={`w-full rounded-2xl p-3.5 flex items-center gap-3 text-left transition-colors duration-120 active:scale-[0.99] cursor-pointer ${
                       isSelected
                         ? 'bg-light-surface-container border border-light-primary/40'
                         : 'bg-light-surface-container-low hover:bg-light-surface-container'
@@ -299,32 +319,18 @@ export const AddressPickerScreen: React.FC<AddressPickerScreenProps> = ({
               })}
             </div>
           </section>
-
-          {/* Desktop Confirm CTA */}
-          <div className="hidden lg:block pt-2">
-            <button
-              type="button"
-              onClick={() => {
-                onConfirmAddress(draftAddress);
-                onNavigate('home');
-              }}
-              className="w-full inline-flex items-center justify-center rounded-full bg-light-primary text-light-on-primary px-6 py-3.5 font-body text-[14px] font-semibold shadow-md transition-opacity duration-120 hover:opacity-90 cursor-pointer"
-            >
-              Xác nhận vị trí này
-            </button>
-          </div>
         </main>
       </div>
 
-      {/* Mobile Sticky Confirm Action Bar */}
-      <div className="lg:hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-light-surface px-4 py-3 border-t border-light-outline-variant/40 z-20">
+      {/* Sticky Confirm Action Bar */}
+      <div className="shrink-0 w-full bg-light-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-light-outline-variant/40 z-20">
         <button
           type="button"
           onClick={() => {
             onConfirmAddress(draftAddress);
             onNavigate('home');
           }}
-          className="w-full inline-flex items-center justify-center rounded-full bg-light-primary text-light-on-primary px-6 py-3.5 font-body text-[14px] font-semibold shadow-md transition-opacity duration-120 hover:opacity-90 cursor-pointer"
+          className="w-full inline-flex items-center justify-center rounded-full bg-light-primary text-light-on-primary px-6 py-3.5 font-body text-[14px] font-semibold shadow-md transition-transform duration-120 active:scale-[0.98] cursor-pointer"
         >
           Xác nhận vị trí này
         </button>

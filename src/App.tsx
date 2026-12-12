@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { AppShellNav } from './components/AppShellNav';
 import { CartDrawer } from './components/CartDrawer';
 import { DishDetailModal } from './components/DishDetailModal';
@@ -126,6 +127,7 @@ export default function App() {
     return INITIAL_CHAT_MESSAGES;
   });
 
+  const [agentTyping, setAgentTyping] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [detailDish, setDetailDish] = useState<Dish | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -289,6 +291,7 @@ export default function App() {
     };
 
     setChatMessages((prev) => [...prev, userMsg]);
+    setAgentTyping(true);
 
     setTimeout(() => {
       const replyTime = new Date();
@@ -301,108 +304,130 @@ export default function App() {
         text: getAgentAutoReply(text, activeOrder),
         time: replyTimeLabel,
       };
+      setAgentTyping(false);
       setChatMessages((prev) => [...prev, agentMsg]);
-    }, 650);
+    }, 850);
   };
 
   return (
-    <div className="min-h-screen w-full bg-light-surface text-light-on-surface flex flex-col lg:flex-row">
-      <AppShellNav
-        activeScreen={activeScreen}
-        onNavigate={setActiveScreen}
-        cartCount={cartCount}
-        onOpenCart={() => setCartOpen(true)}
-      />
+    <div className="min-h-[100dvh] w-full bg-[#EFE7D2] sm:py-4 sm:px-4 flex items-center justify-center">
+      {/* Native Mobile App Shell (full-screen on mobile, crisp 412px mobile frame on desktop) */}
+      <div className="relative w-full h-[100dvh] sm:w-[412px] sm:h-[min(860px,calc(100dvh-32px))] bg-light-surface text-light-on-surface flex flex-col overflow-hidden sm:rounded-[32px] sm:shadow-2xl sm:border sm:border-light-outline-variant/70">
+        {/* Screen Viewport with smooth mobile transitions */}
+        <div className="relative flex-1 min-h-0 overflow-hidden">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeScreen}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
+              className="h-full w-full"
+            >
+              {activeScreen === 'home' && (
+                <HomeScreen
+                  deliveryAddress={deliveryAddress}
+                  selectedStore={selectedStore}
+                  cartCount={cartCount}
+                  cartTotal={cartTotal}
+                  onNavigate={setActiveScreen}
+                  onQuickAdd={handleQuickAdd}
+                  onSelectDish={setDetailDish}
+                  onOpenCart={() => setCartOpen(true)}
+                />
+              )}
 
-      <div className="flex-1 min-w-0 w-full max-w-[430px] lg:max-w-none mx-auto bg-light-surface relative">
-        {activeScreen === 'home' && (
-          <HomeScreen
-            deliveryAddress={deliveryAddress}
-            selectedStore={selectedStore}
-            cartCount={cartCount}
-            cartTotal={cartTotal}
-            onNavigate={setActiveScreen}
-            onQuickAdd={handleQuickAdd}
-            onSelectDish={setDetailDish}
-            onOpenCart={() => setCartOpen(true)}
-          />
-        )}
+              {activeScreen === 'store-map' && (
+                <StoreMapScreen
+                  selectedStore={selectedStore}
+                  onSelectStore={(store) => {
+                    setSelectedStore(store);
+                    showToast(`Đã chọn ${store.shortName}`);
+                  }}
+                  onNavigate={setActiveScreen}
+                  onQuickAdd={handleQuickAdd}
+                />
+              )}
 
-        {activeScreen === 'store-map' && (
-          <StoreMapScreen
-            selectedStore={selectedStore}
-            onSelectStore={(store) => {
-              setSelectedStore(store);
-              showToast(`Đã chọn ${store.shortName}`);
-            }}
-            onNavigate={setActiveScreen}
-            onQuickAdd={handleQuickAdd}
-          />
-        )}
+              {activeScreen === 'address-picker' && (
+                <AddressPickerScreen
+                  currentAddress={deliveryAddress}
+                  onConfirmAddress={(addr) => {
+                    setDeliveryAddress(addr);
+                    showToast(`Giao đến ${addr.shortAddress}`);
+                  }}
+                  onNavigate={setActiveScreen}
+                />
+              )}
 
-        {activeScreen === 'address-picker' && (
-          <AddressPickerScreen
-            currentAddress={deliveryAddress}
-            onConfirmAddress={(addr) => {
-              setDeliveryAddress(addr);
-              showToast(`Giao đến ${addr.shortAddress}`);
-            }}
-            onNavigate={setActiveScreen}
-          />
-        )}
+              {activeScreen === 'order-tracking' && (
+                <OrderTrackingScreen
+                  order={activeOrder}
+                  onUpdateStage={(stage: OrderStage) =>
+                    setActiveOrder((prev) => ({ ...prev, stage }))
+                  }
+                  onNavigate={setActiveScreen}
+                />
+              )}
 
-        {activeScreen === 'order-tracking' && (
-          <OrderTrackingScreen
-            order={activeOrder}
-            onUpdateStage={(stage: OrderStage) =>
-              setActiveOrder((prev) => ({ ...prev, stage }))
-            }
-            onNavigate={setActiveScreen}
-          />
-        )}
-
-        {activeScreen === 'support-chat' && (
-          <SupportChatScreen
-            order={activeOrder}
-            messages={chatMessages}
-            onSendMessage={handleSendChatMessage}
-            onNavigate={setActiveScreen}
-          />
-        )}
-      </div>
-
-      {/* Interactive Cart & Checkout Drawer */}
-      <CartDrawer
-        open={cartOpen}
-        onClose={() => setCartOpen(false)}
-        items={cart}
-        onUpdateQty={handleUpdateQty}
-        onClearCart={() => setCart([])}
-        selectedStore={selectedStore}
-        deliveryAddress={deliveryAddress}
-        onChangeAddress={() => setActiveScreen('address-picker')}
-        onChangeStore={() => setActiveScreen('store-map')}
-        onPlaceOrder={handlePlaceOrder}
-      />
-
-      {/* Dish Customization Modal */}
-      <DishDetailModal
-        dish={detailDish}
-        onClose={() => setDetailDish(null)}
-        onAddConfigured={handleAddConfigured}
-      />
-
-      {/* Subtle Non-blocking Toast */}
-      {toastMsg && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 rounded-full bg-light-inverse-surface text-light-inverse-on-surface px-4 py-2 text-xs font-medium shadow-lg flex items-center gap-2 pointer-events-none"
-        >
-          <Icon name="check_circle" filled className="text-base text-light-inverse-primary" />
-          <span>{toastMsg}</span>
+              {activeScreen === 'support-chat' && (
+                <SupportChatScreen
+                  order={activeOrder}
+                  messages={chatMessages}
+                  agentTyping={agentTyping}
+                  onSendMessage={handleSendChatMessage}
+                  onNavigate={setActiveScreen}
+                />
+              )}
+            </motion.div>
+          </AnimatePresence>
         </div>
-      )}
+
+        {/* Shared 4-Tab Mobile Bottom Navigation */}
+        <AppShellNav activeScreen={activeScreen} onNavigate={setActiveScreen} />
+
+        {/* In-Frame Mobile Bottom Sheets */}
+        <CartDrawer
+          open={cartOpen}
+          onClose={() => setCartOpen(false)}
+          items={cart}
+          onUpdateQty={handleUpdateQty}
+          onClearCart={() => setCart([])}
+          selectedStore={selectedStore}
+          deliveryAddress={deliveryAddress}
+          onChangeAddress={() => setActiveScreen('address-picker')}
+          onChangeStore={() => setActiveScreen('store-map')}
+          onPlaceOrder={handlePlaceOrder}
+        />
+
+        <DishDetailModal
+          dish={detailDish}
+          onClose={() => setDetailDish(null)}
+          onAddConfigured={handleAddConfigured}
+        />
+
+        {/* In-Frame Non-blocking Toast */}
+        <AnimatePresence>
+          {toastMsg && (
+            <motion.div
+              initial={{ opacity: 0, y: -12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.18 }}
+              role="status"
+              aria-live="polite"
+              className="absolute top-4 left-1/2 -translate-x-1/2 z-50 rounded-full bg-light-inverse-surface text-light-inverse-on-surface px-4 py-2 text-xs font-medium shadow-lg flex items-center gap-2 pointer-events-none whitespace-nowrap"
+            >
+              <Icon
+                name="check_circle"
+                filled
+                className="text-base text-light-inverse-primary"
+              />
+              <span>{toastMsg}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

@@ -62,11 +62,11 @@ export const StoreMapScreen: React.FC<StoreMapScreenProps> = ({
   const userPos = { x: 168, y: 218 };
 
   return (
-    <div className="flex flex-col lg:grid lg:grid-cols-12 lg:gap-6 lg:px-8 lg:py-6 pb-24 lg:pb-8 max-w-6xl w-full mx-auto">
-      {/* Top / Left: Interactive Google Maps Split */}
+    <div className="h-full overflow-y-auto no-scrollbar flex flex-col bg-light-surface pb-6">
+      {/* Top Half: Interactive Google Maps Split */}
       <section
         aria-label="Bản đồ Google Maps các chi nhánh"
-        className="relative w-full min-h-[340px] lg:min-h-[600px] lg:col-span-6 lg:rounded-3xl bg-light-surface-variant overflow-hidden lg:shadow-sm"
+        className="relative w-full h-[330px] shrink-0 bg-light-surface-variant overflow-hidden"
       >
         <svg
           viewBox="0 0 390 340"
@@ -75,17 +75,14 @@ export const StoreMapScreen: React.FC<StoreMapScreenProps> = ({
           aria-hidden="true"
         >
           <rect width="390" height="340" fill="#EAE6DA" />
-          {/* Park blocks */}
           <rect x="20" y="95" width="76" height="58" rx="8" fill="#D5E5C5" />
           <rect x="276" y="210" width="84" height="65" rx="8" fill="#D5E5C5" />
-          {/* Canal / Water */}
           <path
             d="M-10 300 Q 110 270, 210 292 T 410 278"
             stroke="#BDD6E6"
             strokeWidth="18"
             fill="none"
           />
-          {/* Secondary streets */}
           <path
             d="M0 78 L390 78 M0 164 L390 164 M0 245 L390 245"
             stroke="#FFFFFF"
@@ -96,11 +93,9 @@ export const StoreMapScreen: React.FC<StoreMapScreenProps> = ({
             stroke="#FFFFFF"
             strokeWidth="6"
           />
-          {/* Major avenues */}
           <path d="M-10 120 L400 205" stroke="#FFF8E1" strokeWidth="11" />
           <path d="M155 -10 L175 350" stroke="#FFF8E1" strokeWidth="10" />
 
-          {/* Optional Walking/Riding Directions Route */}
           {showDirections && (
             <path
               d={`M ${userPos.x} ${userPos.y} L ${userPos.x} 164 L ${activePreviewStore.mapSvgPos.x} ${activePreviewStore.mapSvgPos.y}`}
@@ -113,7 +108,6 @@ export const StoreMapScreen: React.FC<StoreMapScreenProps> = ({
             />
           )}
 
-          {/* Street labels */}
           <text x="18" y="114" fill="#6F6B5E" fontSize="9" fontFamily="Fredoka, sans-serif">
             Công viên Tao Đàn
           </text>
@@ -145,7 +139,7 @@ export const StoreMapScreen: React.FC<StoreMapScreenProps> = ({
             <button
               type="button"
               onClick={() => setSortNearest((v) => !v)}
-              className={`inline-flex items-center gap-1 rounded-full shadow-sm px-3.5 py-1.5 font-body text-[12px] font-medium shrink-0 transition-colors cursor-pointer whitespace-nowrap ${
+              className={`inline-flex items-center gap-1 rounded-full shadow-sm px-3.5 py-1.5 font-body text-[12px] font-medium shrink-0 transition-colors active:scale-95 cursor-pointer whitespace-nowrap ${
                 sortNearest
                   ? 'bg-light-primary text-light-on-primary'
                   : 'bg-light-surface-container-low text-light-on-surface'
@@ -158,7 +152,7 @@ export const StoreMapScreen: React.FC<StoreMapScreenProps> = ({
             <button
               type="button"
               onClick={() => setOnlyOpen((v) => !v)}
-              className={`inline-flex items-center gap-1 rounded-full shadow-sm px-3.5 py-1.5 font-body text-[12px] font-medium shrink-0 transition-colors cursor-pointer whitespace-nowrap ${
+              className={`inline-flex items-center gap-1 rounded-full shadow-sm px-3.5 py-1.5 font-body text-[12px] font-medium shrink-0 transition-colors active:scale-95 cursor-pointer whitespace-nowrap ${
                 onlyOpen
                   ? 'bg-light-primary text-light-on-primary'
                   : 'bg-light-surface-container-low text-light-on-surface'
@@ -170,7 +164,7 @@ export const StoreMapScreen: React.FC<StoreMapScreenProps> = ({
             <button
               type="button"
               onClick={() => setOnlySeating((v) => !v)}
-              className={`inline-flex items-center gap-1 rounded-full shadow-sm px-3.5 py-1.5 font-body text-[12px] font-medium shrink-0 transition-colors cursor-pointer whitespace-nowrap ${
+              className={`inline-flex items-center gap-1 rounded-full shadow-sm px-3.5 py-1.5 font-body text-[12px] font-medium shrink-0 transition-colors active:scale-95 cursor-pointer whitespace-nowrap ${
                 onlySeating
                   ? 'bg-light-primary text-light-on-primary'
                   : 'bg-light-surface-container-low text-light-on-surface'
@@ -205,7 +199,7 @@ export const StoreMapScreen: React.FC<StoreMapScreenProps> = ({
               onClick={() => setPreviewStoreId(store.id)}
               style={{ left: `${store.pinCoords.xPct}%`, top: `${store.pinCoords.yPct}%` }}
               className={`absolute z-10 flex flex-col items-center transition-transform duration-150 cursor-pointer -translate-x-1/2 -translate-y-1/2 ${
-                isActive ? 'scale-110 z-20' : 'hover:scale-105'
+                isActive ? 'scale-110 z-20' : 'active:scale-95'
               }`}
             >
               <span
@@ -236,7 +230,7 @@ export const StoreMapScreen: React.FC<StoreMapScreenProps> = ({
         })}
 
         {/* Google Maps Badge + GPS Locate Button */}
-        <div className="absolute bottom-4 left-4 z-10 rounded-lg bg-light-surface-container-lowest/90 px-2.5 py-1 shadow-sm">
+        <div className="absolute bottom-5 left-4 z-10 rounded-lg bg-light-surface-container-lowest/90 px-2 py-0.5 shadow-sm">
           <span className="font-body text-[12px] font-medium text-light-on-surface-variant">
             Google Maps
           </span>
@@ -249,15 +243,15 @@ export const StoreMapScreen: React.FC<StoreMapScreenProps> = ({
             setTimeout(() => setGpsFocused(false), 900);
           }}
           aria-label="Định vị vị trí hiện tại"
-          className="absolute bottom-4 right-4 z-10 inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest text-light-on-surface shadow-md active:scale-95 cursor-pointer"
+          className="absolute bottom-5 right-4 z-10 inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest text-light-on-surface shadow-md active:scale-95 cursor-pointer"
         >
           <Icon name="my_location" className="text-[18px] text-light-primary" />
         </button>
       </section>
 
-      {/* Bottom / Right: Selected Store Details & Available Dishes */}
-      <main className="flex flex-col gap-4 px-4 lg:px-0 pt-4 lg:pt-0 -mt-3 lg:mt-0 rounded-t-3xl lg:rounded-none bg-light-surface relative z-10 lg:col-span-6">
-        <div className="w-10 h-1 rounded-full bg-light-outline-variant mx-auto lg:hidden" />
+      {/* Bottom Sheet: Selected Store Details & Available Dishes */}
+      <main className="flex flex-col gap-4 px-4 pt-3.5 -mt-4 rounded-t-3xl bg-light-surface relative z-10">
+        <div className="w-10 h-1 rounded-full bg-light-outline-variant mx-auto" />
 
         {/* Selected Store Card */}
         <article className="w-full rounded-2xl bg-light-surface-container-lowest p-4 shadow-sm flex flex-col gap-3">
@@ -287,14 +281,14 @@ export const StoreMapScreen: React.FC<StoreMapScreenProps> = ({
           </div>
 
           {showDirections && (
-            <div className="rounded-xl bg-light-surface-container-low px-3.5 py-2.5 text-xs text-light-on-surface flex items-center justify-between">
-              <span className="flex items-center gap-2">
-                <Icon name="two_wheeler" className="text-base text-light-primary" />
-                <span>
-                  Lộ trình qua Đ. Nguyễn Đình Chiểu → Đ. Võ Văn Tần ({activePreviewStore.distanceLabel})
+            <div className="rounded-xl bg-light-surface-container-low px-3.5 py-2.5 text-xs text-light-on-surface flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 min-w-0">
+                <Icon name="two_wheeler" className="text-base text-light-primary shrink-0" />
+                <span className="truncate">
+                  Đ. Nguyễn Đình Chiểu → Đ. Võ Văn Tần ({activePreviewStore.distanceLabel})
                 </span>
               </span>
-              <span className="font-mono font-semibold text-light-primary">~4 phút xe máy</span>
+              <span className="font-mono font-semibold text-light-primary shrink-0">~4 phút</span>
             </div>
           )}
 
@@ -302,7 +296,7 @@ export const StoreMapScreen: React.FC<StoreMapScreenProps> = ({
             <button
               type="button"
               onClick={() => setShowDirections((v) => !v)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container px-4 py-2.5 font-body text-[12px] font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container px-4 py-2.5 font-body text-[12px] font-semibold active:scale-95 transition-transform cursor-pointer"
             >
               <Icon name="directions" className="text-[16px]" />
               <span>{showDirections ? 'Ẩn đường đi' : 'Chỉ đường'}</span>
@@ -313,7 +307,7 @@ export const StoreMapScreen: React.FC<StoreMapScreenProps> = ({
                 onSelectStore(activePreviewStore);
                 onNavigate('home');
               }}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-light-primary text-light-on-primary px-4 py-2.5 font-body text-[12px] font-semibold hover:opacity-95 transition-opacity cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-light-primary text-light-on-primary px-4 py-2.5 font-body text-[12px] font-semibold active:scale-95 transition-transform cursor-pointer"
             >
               <Icon name="check_circle" className="text-[16px]" />
               <span>Chọn bếp này</span>
@@ -321,7 +315,7 @@ export const StoreMapScreen: React.FC<StoreMapScreenProps> = ({
           </footer>
         </article>
 
-        {/* Quick Branch Switcher Chips for all visible branches */}
+        {/* Quick Branch Switcher Chips */}
         {visibleStores.length > 1 && (
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
             {visibleStores.map((st) => (
@@ -329,10 +323,10 @@ export const StoreMapScreen: React.FC<StoreMapScreenProps> = ({
                 key={st.id}
                 type="button"
                 onClick={() => setPreviewStoreId(st.id)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-medium shrink-0 transition-colors cursor-pointer ${
+                className={`rounded-full px-3.5 py-1.5 text-xs font-medium shrink-0 transition-colors active:scale-95 cursor-pointer whitespace-nowrap ${
                   st.id === activePreviewStore.id
                     ? 'bg-light-primary-container text-light-on-primary-container font-semibold'
-                    : 'bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container'
+                    : 'bg-light-surface-container-low text-light-on-surface'
                 }`}
               >
                 {st.shortName} ({st.distanceLabel})
@@ -382,7 +376,7 @@ export const StoreMapScreen: React.FC<StoreMapScreenProps> = ({
                     onQuickAdd(dish);
                   }}
                   aria-label={`Thêm ${dish.name}`}
-                  className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary-container text-light-on-primary-container shrink-0 hover:opacity-90 active:scale-95 transition-all cursor-pointer"
+                  className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary-container text-light-on-primary-container shrink-0 active:scale-95 transition-transform cursor-pointer"
                 >
                   <Icon name="add" className="text-[18px]" />
                 </button>

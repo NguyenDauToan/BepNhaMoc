@@ -52,14 +52,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const noResults = !showFeatured && dailyMenuDishes.length === 0;
 
   return (
-    <div className="flex flex-col pb-36 lg:pb-12">
-      {/* Top Header: Delivery Address + Cart + Search */}
-      <header className="sticky top-0 z-20 bg-light-surface/95 backdrop-blur-md px-4 lg:px-8 pt-4 pb-3 flex flex-col gap-3 border-b border-light-outline-variant/40">
-        <div className="flex items-center justify-between gap-2 max-w-5xl w-full mx-auto">
+    <div className="relative h-full flex flex-col bg-light-surface">
+      {/* Sticky Mobile Top Header: Delivery Address + Cart + Search */}
+      <header className="shrink-0 z-20 bg-light-surface/95 backdrop-blur-md px-4 pt-4 pb-3 flex flex-col gap-3 border-b border-light-outline-variant/40">
+        <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => onNavigate('address-picker')}
-            className="flex items-center gap-2 min-w-0 flex-1 max-w-md rounded-full bg-light-surface-container-low px-3 py-2 transition-colors duration-120 hover:bg-light-surface-container text-left cursor-pointer"
+            className="flex items-center gap-2 min-w-0 flex-1 rounded-full bg-light-surface-container-low px-3 py-2 transition-colors duration-120 active:scale-[0.99] hover:bg-light-surface-container text-left cursor-pointer"
           >
             <Icon name="location_on" filled className="text-[18px] text-light-primary shrink-0" />
             <div className="flex flex-col min-w-0 flex-1">
@@ -80,7 +80,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             type="button"
             onClick={onOpenCart}
             aria-label={`Giỏ hàng hiện có ${cartCount} món`}
-            className="relative inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-container-lowest text-light-on-surface shadow-sm shrink-0 transition-transform duration-120 active:scale-95 hover:bg-light-surface-container-low cursor-pointer"
+            className="relative inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-container-lowest text-light-on-surface shadow-sm shrink-0 transition-transform duration-120 active:scale-95 cursor-pointer"
           >
             <Icon name="shopping_bag" className="text-[20px]" />
             <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-[12px] font-medium flex items-center justify-center tabular-nums">
@@ -89,7 +89,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </button>
         </div>
 
-        <label className="flex flex-col w-full max-w-5xl mx-auto">
+        <label className="flex flex-col w-full">
           <span className="sr-only">Tìm món ăn tại Bếp Nhà Mộc</span>
           <div className="relative flex items-center">
             <Icon
@@ -101,7 +101,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm cơm tấm, bún thịt nướng, trà tắc..."
-              className="w-full rounded-full border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-10 py-2.5 font-body text-[14px] text-light-on-surface placeholder:text-light-on-surface-variant shadow-sm focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none"
+              className="w-full rounded-full border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-9 py-2.5 font-body text-[14px] text-light-on-surface placeholder:text-light-on-surface-variant shadow-sm focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none"
             />
             {searchQuery && (
               <button
@@ -117,8 +117,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </label>
       </header>
 
-      <main className="flex flex-col gap-5 px-4 lg:px-8 pt-4 max-w-5xl w-full mx-auto">
-        {/* Nearest Kitchen Banner (Google Maps synced) */}
+      {/* Scrollable Mobile Content */}
+      <main
+        className={`flex-1 overflow-y-auto no-scrollbar flex flex-col gap-5 px-4 pt-4 ${
+          cartCount > 0 ? 'pb-24' : 'pb-6'
+        }`}
+      >
+        {/* Nearest Kitchen Banner */}
         <section className="rounded-2xl bg-light-primary-container/60 p-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
@@ -136,7 +141,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('store-map')}
-            className="rounded-full bg-light-surface-container-lowest text-light-primary px-3.5 py-2 font-body text-[12px] font-semibold shrink-0 shadow-sm hover:bg-light-surface-container-low transition-colors cursor-pointer whitespace-nowrap"
+            className="rounded-full bg-light-surface-container-lowest text-light-primary px-3 py-1.5 font-body text-[12px] font-semibold shrink-0 shadow-sm active:scale-95 transition-transform cursor-pointer whitespace-nowrap"
           >
             Đổi bếp
           </button>
@@ -155,7 +160,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 font-body text-[12px] font-medium shrink-0 transition-colors duration-120 cursor-pointer whitespace-nowrap min-h-[40px] ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 font-body text-[12px] font-medium shrink-0 transition-colors duration-120 active:scale-95 cursor-pointer whitespace-nowrap min-h-[40px] ${
                   active
                     ? 'bg-light-primary-container text-light-on-primary-container font-semibold'
                     : 'bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container'
@@ -168,12 +173,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </section>
 
         {noResults ? (
-          <section className="rounded-2xl bg-light-surface-container-lowest p-8 text-center shadow-sm flex flex-col items-center gap-3">
+          <section className="rounded-2xl bg-light-surface-container-lowest p-7 text-center shadow-sm flex flex-col items-center gap-3">
             <Icon name="search_off" className="text-4xl text-light-outline" />
             <h2 className="font-title text-base font-semibold text-light-on-surface">
               Không tìm thấy món phù hợp
             </h2>
-            <p className="text-sm text-light-on-surface-variant">
+            <p className="text-xs text-light-on-surface-variant">
               Thử tìm từ khóa khác hoặc xem lại toàn bộ thực đơn của Bếp Nhà Mộc.
             </p>
             <button
@@ -182,7 +187,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 setSelectedCategory('all');
                 setSearchQuery('');
               }}
-              className="rounded-full bg-light-primary text-light-on-primary px-5 py-2.5 text-xs font-semibold cursor-pointer"
+              className="rounded-full bg-light-primary text-light-on-primary px-5 py-2.5 text-xs font-semibold active:scale-95 cursor-pointer"
             >
               Xem tất cả món
             </button>
@@ -193,7 +198,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {showFeatured && featuredDish && (
               <section className="flex flex-col gap-3">
                 <div className="flex items-baseline justify-between">
-                  <h1 className="font-headline text-[24px] lg:text-[28px] leading-[32px] text-light-on-surface">
+                  <h1 className="font-headline text-[24px] leading-[32px] text-light-on-surface">
                     Món ngon bán chạy
                   </h1>
                   <span className="font-body text-[12px] font-medium text-light-primary">
@@ -203,9 +208,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
                 <article
                   onClick={() => onSelectDish(featuredDish)}
-                  className="w-full rounded-2xl bg-light-surface-container-lowest shadow-sm overflow-hidden flex flex-col md:flex-row cursor-pointer hover:shadow-md transition-shadow"
+                  className="w-full rounded-2xl bg-light-surface-container-lowest shadow-sm overflow-hidden flex flex-col cursor-pointer active:scale-[0.99] transition-transform"
                 >
-                  <div className="relative w-full h-44 md:w-1/2 md:h-auto md:min-h-[220px] shrink-0">
+                  <div className="relative w-full h-44 shrink-0">
                     <SafeImage
                       src={featuredDish.image}
                       alt={featuredDish.name}
@@ -218,23 +223,23 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       </span>
                     )}
                   </div>
-                  <div className="p-4 lg:p-6 flex flex-col justify-between flex-1 gap-3">
+                  <div className="p-4 flex flex-col gap-2">
                     <header className="flex items-start justify-between gap-2">
-                      <div className="flex flex-col gap-1">
-                        <h2 className="font-body text-[18px] lg:text-[20px] leading-[24px] font-semibold text-light-on-surface">
+                      <div className="flex flex-col gap-0.5">
+                        <h2 className="font-body text-[18px] leading-[24px] font-semibold text-light-on-surface">
                           {featuredDish.name}
                         </h2>
-                        <p className="font-body text-[12px] lg:text-[14px] text-light-on-surface-variant">
+                        <p className="font-body text-[12px] text-light-on-surface-variant">
                           {featuredDish.shortDesc}
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-0.5 rounded-full bg-light-surface-container-low px-2.5 py-0.5 font-body text-[12px] font-medium text-light-on-surface shrink-0 tabular-nums">
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-light-surface-container-low px-2 py-0.5 font-body text-[12px] font-medium text-light-on-surface shrink-0 tabular-nums">
                         <Icon name="star" filled className="text-[14px] text-warning" />
                         {featuredDish.rating}
                       </span>
                     </header>
                     <footer className="flex items-center justify-between pt-1">
-                      <span className="font-mono text-[16px] lg:text-[18px] text-light-primary font-semibold tabular-nums">
+                      <span className="font-mono text-[16px] text-light-primary font-semibold tabular-nums">
                         {formatVND(featuredDish.price)}
                       </span>
                       <button
@@ -243,7 +248,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                           e.stopPropagation();
                           onQuickAdd(featuredDish);
                         }}
-                        className="inline-flex items-center gap-1 rounded-full bg-light-primary text-light-on-primary px-4 py-2.5 font-body text-[12px] font-semibold transition-transform duration-120 active:scale-95 hover:opacity-95 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-full bg-light-primary text-light-on-primary px-4 py-2 font-body text-[12px] font-semibold transition-transform duration-120 active:scale-95 cursor-pointer"
                       >
                         <Icon name="add" className="text-[16px]" />
                         <span>Thêm món</span>
@@ -261,12 +266,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   Thực đơn hôm nay
                 </h2>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 gap-3">
                   {dailyMenuDishes.map((dish) => (
                     <article
                       key={dish.id}
                       onClick={() => onSelectDish(dish)}
-                      className="rounded-2xl bg-light-surface-container-lowest p-3 shadow-sm flex items-center gap-3 cursor-pointer hover:shadow-md transition-shadow"
+                      className="rounded-2xl bg-light-surface-container-lowest p-3 shadow-sm flex items-center gap-3 cursor-pointer active:scale-[0.99] transition-transform"
                     >
                       <SafeImage
                         src={dish.image}
@@ -293,7 +298,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                               e.stopPropagation();
                               onQuickAdd(dish);
                             }}
-                            className="inline-flex items-center gap-1 rounded-full bg-light-primary-container text-light-on-primary-container px-3 py-1.5 font-body text-[12px] font-semibold active:scale-95 hover:opacity-90 transition-all cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-full bg-light-primary-container text-light-on-primary-container px-3 py-1 font-body text-[12px] font-semibold active:scale-95 transition-transform cursor-pointer"
                           >
                             <Icon name="add" className="text-[14px]" />
                             <span>Thêm</span>
@@ -309,13 +314,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         )}
       </main>
 
-      {/* Floating Cart Bar above Bottom Nav (mobile/tablet) */}
+      {/* Floating Cart Bar pinned right above Bottom Nav inside mobile frame */}
       {cartCount > 0 && (
-        <div className="lg:hidden fixed bottom-20 left-1/2 -translate-x-1/2 w-full max-w-[430px] px-4 z-20 pointer-events-none">
+        <div className="absolute bottom-3 left-0 right-0 px-4 z-20 pointer-events-none">
           <button
             type="button"
             onClick={onOpenCart}
-            className="pointer-events-auto w-full rounded-full bg-light-primary text-light-on-primary px-5 py-3 shadow-lg flex items-center justify-between gap-3 transition-transform duration-120 hover:opacity-95 active:scale-[0.99] cursor-pointer"
+            className="pointer-events-auto w-full rounded-full bg-light-primary text-light-on-primary px-5 py-3 shadow-lg flex items-center justify-between gap-3 transition-transform duration-120 active:scale-[0.98] cursor-pointer"
           >
             <div className="flex items-center gap-2">
               <Icon name="shopping_cart" className="text-[18px]" />
