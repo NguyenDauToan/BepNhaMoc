@@ -17,6 +17,7 @@ import {
 } from './data/bepNhaMocData';
 import { AddressPickerScreen } from './pages/AddressPickerScreen';
 import { HomeScreen } from './pages/HomeScreen';
+import { LoginScreen } from './pages/LoginScreen';
 import { OrderTrackingScreen } from './pages/OrderTrackingScreen';
 import { StoreMapScreen } from './pages/StoreMapScreen';
 import { SupportChatScreen } from './pages/SupportChatScreen';
@@ -64,7 +65,7 @@ function getAgentAutoReply(userText: string, order: ActiveOrder): string {
 }
 
 export default function App() {
-  const [activeScreen, setActiveScreen] = useState<ScreenId>('home');
+  const [activeScreen, setActiveScreen] = useState<ScreenId>('login');
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -408,6 +409,27 @@ export default function App() {
               transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
               className="h-full w-full"
             >
+              {activeScreen === 'login' && (
+                <LoginScreen
+                  defaultPhone={userProfile.phone}
+                  onLoginSuccess={({ name, phone, method }) => {
+                    setUserProfile((prev) => ({
+                      ...prev,
+                      name: name || prev.name,
+                      phone: phone || prev.phone,
+                      signedIn: true,
+                    }));
+                    setActiveScreen('home');
+                    showToast(`Đăng nhập thành công (${method})`);
+                  }}
+                  onGuestBrowse={() => {
+                    setUserProfile((prev) => ({ ...prev, signedIn: false }));
+                    setActiveScreen('home');
+                    showToast('Đang xem thực đơn với chế độ khách');
+                  }}
+                />
+              )}
+
               {activeScreen === 'home' && (
                 <HomeScreen
                   deliveryAddress={deliveryAddress}

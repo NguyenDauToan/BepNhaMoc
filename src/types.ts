@@ -1,4 +1,5 @@
 export type ScreenId =
+  | 'login'
   | 'home'
   | 'store-map'
   | 'address-picker'

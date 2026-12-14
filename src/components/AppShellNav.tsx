@@ -8,7 +8,7 @@ interface AppShellNavProps {
 }
 
 const NAV_TABS: Array<{
-  id: Exclude<ScreenId, 'address-picker'>;
+  id: Exclude<ScreenId, 'address-picker' | 'login'>;
   label: string;
   icon: string;
 }> = [
@@ -23,7 +23,7 @@ export const AppShellNav: React.FC<AppShellNavProps> = ({
   activeScreen,
   onNavigate,
 }) => {
-  if (activeScreen === 'address-picker') {
+  if (activeScreen === 'address-picker' || activeScreen === 'login') {
     return null;
   }
 

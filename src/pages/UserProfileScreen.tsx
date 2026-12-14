@@ -104,10 +104,10 @@ export const UserProfileScreen: React.FC<UserProfileScreenProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => onUpdateProfile({ signedIn: true })}
+              onClick={() => onNavigate('login')}
               className="mt-1 rounded-full bg-light-primary text-light-on-primary px-6 py-3 font-body text-[14px] font-semibold shadow-sm active:scale-95 transition-transform cursor-pointer"
             >
-              Đăng nhập lại ({profile.name})
+              Đăng nhập / Tạo tài khoản
             </button>
           </section>
         ) : (
@@ -547,6 +547,7 @@ export const UserProfileScreen: React.FC<UserProfileScreenProps> = ({
                         onClick={() => {
                           onUpdateProfile({ signedIn: false });
                           setActiveSheet(null);
+                          onNavigate('login');
                         }}
                         className="rounded-full bg-light-error text-light-on-error py-3 text-sm font-semibold active:scale-95 cursor-pointer"
                       >
