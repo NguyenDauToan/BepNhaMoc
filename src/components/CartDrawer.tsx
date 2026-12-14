@@ -17,6 +17,7 @@ interface CartDrawerProps {
   onRemoveVoucher: () => void;
   onChangeAddress: () => void;
   onChangeStore: () => void;
+  checkoutBusy?: boolean;
   onPlaceOrder: (paymentMethod: 'COD' | 'BANK', note: string) => void;
 }
 
@@ -32,7 +33,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onRemoveVoucher,
   onChangeAddress,
   onChangeStore,
-  onPlaceOrder,
+  onPlaceOrder, checkoutBusy,
 }) => {
   const [paymentMethod, setPaymentMethod] = useState<'COD' | 'BANK'>('COD');
   const [orderNote, setOrderNote] = useState(deliveryAddress.driverNote);
@@ -340,6 +341,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               <div className="px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-light-surface-container-lowest border-t border-light-outline-variant/40">
                 <button
                   type="button"
+                  disabled={checkoutBusy}
                   onClick={() => onPlaceOrder(paymentMethod, orderNote)}
                   className="w-full rounded-full bg-light-primary text-light-on-primary px-5 py-3.5 font-body text-sm font-semibold shadow-md flex items-center justify-between active:scale-[0.98] transition-transform cursor-pointer"
                 >

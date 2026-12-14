@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { DISHES, formatVND } from '../data/bepNhaMocData';
+import { formatVND } from '../data/bepNhaMocData';
 import { DeliveryAddress, Dish, DishCategory, ScreenId, StoreBranch } from '../types';
 import { Icon } from '../components/Icon';
 import { SafeImage } from '../components/SafeImage';
 
 interface HomeScreenProps {
   deliveryAddress: DeliveryAddress;
+  dishes: Dish[];
+  stores: StoreBranch[];
   selectedStore: StoreBranch;
   cartCount: number;
   cartTotal: number;
@@ -24,6 +26,7 @@ const CATEGORIES: Array<{ id: DishCategory; label: string }> = [
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   deliveryAddress,
+  dishes, stores,
   selectedStore,
   cartCount,
   cartTotal,
@@ -46,9 +49,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     return catMatch && textMatch;
   };
 
-  const featuredDish = DISHES.find((d) => d.featured);
+  const featuredDish = dishes.find((d) => d.featured);
   const showFeatured = featuredDish && matchesFilter(featuredDish);
-  const dailyMenuDishes = DISHES.filter((d) => !d.featured && matchesFilter(d));
+  const dailyMenuDishes = dishes.filter((d) => !d.featured && matchesFilter(d));
   const noResults = !showFeatured && dailyMenuDishes.length === 0;
 
   return (

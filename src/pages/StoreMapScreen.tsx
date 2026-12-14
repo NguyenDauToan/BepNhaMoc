@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { DISHES, formatVND, STORES } from '../data/bepNhaMocData';
+import { formatVND } from '../data/bepNhaMocData';
 import { Dish, ScreenId, StoreBranch } from '../types';
 import { Icon } from '../components/Icon';
 import { SafeImage } from '../components/SafeImage';
 
 interface StoreMapScreenProps {
+  dishes: Dish[];
+  stores: StoreBranch[];
   selectedStore: StoreBranch;
   onSelectStore: (store: StoreBranch) => void;
   onNavigate: (screen: ScreenId) => void;
@@ -12,6 +14,7 @@ interface StoreMapScreenProps {
 }
 
 export const StoreMapScreen: React.FC<StoreMapScreenProps> = ({
+  dishes, stores,
   selectedStore,
   onSelectStore,
   onNavigate,
@@ -27,7 +30,7 @@ export const StoreMapScreen: React.FC<StoreMapScreenProps> = ({
 
   const visibleStores = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    let list = STORES.filter((s) => {
+    let list = stores.filter((s) => {
       if (onlyOpen && !s.isOpen) return false;
       if (onlySeating && !s.hasSeating) return false;
       if (
@@ -43,21 +46,21 @@ export const StoreMapScreen: React.FC<StoreMapScreenProps> = ({
       list = [...list].sort((a, b) => a.distanceMeters - b.distanceMeters);
     }
     return list;
-  }, [searchQuery, sortNearest, onlyOpen, onlySeating]);
+  }, [searchQuery, sortNearest, onlyOpen, onlySeating, stores]);
 
   const activePreviewStore =
-    STORES.find((s) => s.id === previewStoreId) ?? STORES[0];
+    stores.find((s) => s.id === previewStoreId) ?? selectedStore;
 
   const availableDishes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return DISHES.filter(
+    return dishes.filter(
       (d) =>
         d.availableAt.includes(activePreviewStore.id) &&
         (!q ||
           d.name.toLowerCase().includes(q) ||
           activePreviewStore.name.toLowerCase().includes(q)),
     );
-  }, [activePreviewStore, searchQuery]);
+  }, [activePreviewStore, searchQuery, dishes]);
 
   const userPos = { x: 168, y: 218 };
 

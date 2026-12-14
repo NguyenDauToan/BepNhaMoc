@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AppShellNav } from './components/AppShellNav';
 import { CartDrawer } from './components/CartDrawer';
@@ -36,7 +36,9 @@ import {
   Voucher,
 } from './types';
 
-const STORAGE_KEY = 'bep_nha_moc_state_v2';
+import { api, setToken, toOrder, toPast, toChat } from './services/api';
+import { AuthForm } from './components/AuthForm';
+const STORAGE_KEY = 'bep_nha_moc_cart_v3';
 
 function buildInitialAddress(): DeliveryAddress {
   return {
@@ -45,22 +47,6 @@ function buildInitialAddress(): DeliveryAddress {
     fullAddress:
       'Phường Võ Thị Sáu, Quận 3, TP. Hồ Chí Minh • Cách Bếp Võ Văn Tần 850 m',
   };
-}
-
-function getAgentAutoReply(userText: string, order: ActiveOrder): string {
-  const lower = userText.toLowerCase();
-  if (lower.includes('đũa') || lower.includes('muỗng') || lower.includes('nước mắm')) {
-    return `Dạ Thảo Vy đã nhắn ngay cho ${order.storeShortName} chuẩn bị thêm đũa muỗng và nước chấm cho đơn ${order.id} rồi ạ!`;
-  }
-  if (lower.includes('địa chỉ') || lower.includes('map')) {
-    return `Dạ đơn ${order.id} hiện giao tới ${order.deliveryShortAddress}. Nếu bạn cần điều chỉnh điểm giao gần hơn, mình sẽ báo trực tiếp cho anh ${order.driver.name} hỗ trợ nhé.`;
-  }
-  if (lower.includes('hóa đơn') || lower.includes('tiền')) {
-    return `Đơn ${order.id} gồm ${order.itemsSummary}, tổng thanh toán ${formatVND(order.total)} (${
-      order.paymentMethod === 'COD' ? 'Tiền mặt khi nhận' : 'Đã thanh toán QR'
-    }) ạ.`;
-  }
-  return `Dạ mình đã ghi nhận yêu cầu cho đơn ${order.id} và chuyển thông tin tới ${order.storeShortName} cùng tài xế ${order.driver.name}. Bạn yên tâm chờ món nha!`;
 }
 
 export default function App() {
@@ -75,7 +61,7 @@ export default function App() {
     } catch {
       // ignore storage errors
     }
-    return INITIAL_CART;
+    return [];
   });
 
   const [selectedStore, setSelectedStore] = useState<StoreBranch>(() => {
@@ -105,47 +91,21 @@ export default function App() {
     return buildInitialAddress();
   });
 
-  const [activeOrder, setActiveOrder] = useState<ActiveOrder>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed.activeOrder?.id) return parsed.activeOrder;
-      }
-    } catch {
-      // ignore
-    }
-    return INITIAL_ACTIVE_ORDER;
-  });
-
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.chatMessages) && parsed.chatMessages.length > 0) {
-          return parsed.chatMessages;
-        }
-      }
-    } catch {
-      // ignore
-    }
-    return INITIAL_CHAT_MESSAGES;
-  });
-
-  const [userProfile, setUserProfile] = useState<UserProfile>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed.userProfile?.name) return parsed.userProfile;
-      }
-    } catch {
-      // ignore
-    }
-    return INITIAL_USER_PROFILE;
-  });
-
+  const [activeOrder, setActiveOrder] = useState<ActiveOrder | null>(null);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [userProfile, setUserProfile] = useState<UserProfile>({...INITIAL_USER_PROFILE,name:'Khách',phone:'',points:0,tier:'',signedIn:false});
+  const [dishes,setDishes]=useState<Dish[]>([]);
+  const [stores,setStores]=useState<StoreBranch[]>([]);
+  const [pastOrders,setPastOrders]=useState<PastOrder[]>([]);
+  const [authOpen,setAuthOpen]=useState(false);
+  const [catalogError,setCatalogError]=useState('');
+  const [catalogLoading,setCatalogLoading]=useState(true);
+  const [checkoutBusy,setCheckoutBusy]=useState(false);
+  const pending=useRef<{body:string;key:string}|null>(null);
+  const busy=useRef(false);
+  const loadCatalog=async()=>{setCatalogLoading(true);setCatalogError('');try{const [d,s]=await Promise.all([api.products(),api.stores()]);setDishes(d);setStores(s);if(s.length)setSelectedStore(old=>s.find(x=>x.id===old.id)??s[0]);}catch(e){setCatalogError(String(e));}finally{setCatalogLoading(false);}};
+  useEffect(()=>{void loadCatalog();},[]);
+  useEffect(()=>{if(!userProfile.signedIn)return;let alive=true;let running=false;const refresh=async()=>{if(running||document.hidden)return;running=true;try{const [orders,messages]=await Promise.all([api.orders(),api.messages()]);if(!alive)return;setPastOrders(orders.map(toPast));setActiveOrder(orders.length?toOrder(orders[0]):null);setChatMessages(messages.map(toChat).reverse());}catch(e){if(alive)showToast(String(e));}finally{running=false;}};void refresh();const timer=setInterval(refresh,10000);return()=>{alive=false;clearInterval(timer);};},[userProfile.signedIn]);
   const [deliveryNotifEnabled, setDeliveryNotifEnabled] = useState<boolean>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -175,9 +135,6 @@ export default function App() {
           cart,
           storeId: selectedStore.id,
           deliveryAddress,
-          activeOrder,
-          chatMessages,
-          userProfile,
           deliveryNotifEnabled,
         }),
       );
@@ -278,58 +235,19 @@ export default function App() {
     );
   };
 
-  const handlePlaceOrder = (paymentMethod: 'COD' | 'BANK', note: string) => {
-    if (cart.length === 0) return;
-    const summary = cart.map((i) => `${i.quantity}x ${i.name}`).join(' • ');
-    const discount =
-      appliedVoucher && cartTotal >= appliedVoucher.minOrder
-        ? appliedVoucher.discount
-        : 0;
-    const orderTotal = Math.max(0, cartTotal + 12000 - discount);
-    const newCode = `#BNM-${Math.floor(4830 + Math.random() * 500)}`;
-    const now = new Date();
-    const eta = new Date(now.getTime() + 18 * 60000);
-    const etaClock = `${String(eta.getHours()).padStart(2, '0')}:${String(
-      eta.getMinutes(),
-    ).padStart(2, '0')}`;
-
-    const nextOrder: ActiveOrder = {
-      id: newCode,
-      stage: 1,
-      etaMinutes: 15,
-      distanceMeters: selectedStore.distanceMeters,
-      etaClock,
-      storeId: selectedStore.id,
-      storeShortName: selectedStore.shortName,
-      deliveryShortAddress: deliveryAddress.shortAddress,
-      itemsSummary: summary,
-      total: orderTotal,
-      paymentMethod,
-      driver: {
-        name: 'Nguyễn Minh Tuấn',
-        rating: 4.9,
-        plate: '59X3-482.19',
-        phone: '0908 482 190',
-        avatar: IMAGES.driverAvatar,
-      },
-    };
-
-    if (note.trim()) {
-      setDeliveryAddress((prev) => ({ ...prev, driverNote: note.trim() }));
-    }
-
-    setActiveOrder(nextOrder);
-    setUserProfile((prev) => ({ ...prev, points: prev.points + 25 }));
-    setAppliedVoucher(null);
-    setCart([]);
-    setCartOpen(false);
-    setActiveScreen('order-tracking');
-    showToast(`Đặt đơn ${newCode} thành công! (+25 điểm)`);
+  const handlePlaceOrder = async (paymentMethod: 'COD' | 'BANK', note: string) => {
+    if(busy.current || !cart.length)return;
+    if(!userProfile.signedIn){setAuthOpen(true);return;}
+    if(paymentMethod==='BANK'){showToast('Thanh toán online chưa tích hợp. Vui lòng chọn COD.');return;}
+    if(!stores.some(s=>s.id===selectedStore.id)){showToast('Vui lòng chọn cửa hàng hợp lệ');return;}
+    const payload={storeId:selectedStore.id,items:cart.map(c=>({dishId:c.dishId,quantity:c.quantity,extraIds:c.extras.map(e=>e.id),note:c.note})),address:{fullAddress:deliveryAddress.fullAddress,note:deliveryAddress.driverNote},note,paymentMethod};
+    const body=JSON.stringify(payload);if(pending.current?.body!==body)pending.current={body,key:crypto.randomUUID()};
+    busy.current=true;setCheckoutBusy(true);
+    try{const result=await api.checkout({...payload,idempotencyKey:pending.current.key});setActiveOrder(toOrder(result.order));setCart([]);pending.current=null;setCartOpen(false);setActiveScreen('order-tracking');showToast('Đặt hàng thành công');}catch(e){showToast(String(e));}finally{busy.current=false;setCheckoutBusy(false);}
   };
-
   const handleReorderPastOrder = (past: PastOrder) => {
     const matched = past.dishIds
-      .map((id) => DISHES.find((d) => d.id === id))
+      .map((id) => dishes.find((d) => d.id === id))
       .filter((d): d is Dish => Boolean(d));
     matched.forEach((dish) => {
       const key = `${dish.id}::base`;
@@ -360,39 +278,7 @@ export default function App() {
     showToast(`Đã thêm lại món từ đơn ${past.id}`);
   };
 
-  const handleSendChatMessage = (text: string, attachmentImage?: string) => {
-    const now = new Date();
-    const timeLabel = `${String(now.getHours()).padStart(2, '0')}:${String(
-      now.getMinutes(),
-    ).padStart(2, '0')}`;
-
-    const userMsg: ChatMessage = {
-      id: `u-${Date.now()}`,
-      sender: 'user',
-      text,
-      time: timeLabel,
-      attachmentImage,
-    };
-
-    setChatMessages((prev) => [...prev, userMsg]);
-    setAgentTyping(true);
-
-    setTimeout(() => {
-      const replyTime = new Date();
-      const replyTimeLabel = `${String(replyTime.getHours()).padStart(2, '0')}:${String(
-        replyTime.getMinutes(),
-      ).padStart(2, '0')}`;
-      const agentMsg: ChatMessage = {
-        id: `a-${Date.now()}`,
-        sender: 'agent',
-        text: getAgentAutoReply(text, activeOrder),
-        time: replyTimeLabel,
-      };
-      setAgentTyping(false);
-      setChatMessages((prev) => [...prev, agentMsg]);
-    }, 850);
-  };
-
+  const handleSendChatMessage = async (text:string, attachmentImage?:string)=>{if(!userProfile.signedIn){setAuthOpen(true);return;}if(attachmentImage){showToast('API chưa hỗ trợ gửi ảnh');return;}try{const msg=await api.send(text);setChatMessages(old=>old.some(m=>m.id===msg._id)?old:[...old,toChat(msg)]);}catch(e){showToast(String(e));}};
   return (
     <div className="min-h-[100dvh] w-full bg-[#EFE7D2] sm:py-4 sm:px-4 flex items-center justify-center">
       {/* Native Mobile App Shell */}
@@ -410,6 +296,7 @@ export default function App() {
             >
               {activeScreen === 'home' && (
                 <HomeScreen
+                  dishes={dishes} stores={stores}
                   deliveryAddress={deliveryAddress}
                   selectedStore={selectedStore}
                   cartCount={cartCount}
@@ -423,6 +310,7 @@ export default function App() {
 
               {activeScreen === 'store-map' && (
                 <StoreMapScreen
+                  dishes={dishes} stores={stores}
                   selectedStore={selectedStore}
                   onSelectStore={(store) => {
                     setSelectedStore(store);
@@ -444,19 +332,18 @@ export default function App() {
                 />
               )}
 
-              {activeScreen === 'order-tracking' && (
+              {activeScreen === 'order-tracking' && !activeOrder && <p className="p-6">Chưa có đơn hàng. Vui lòng đăng nhập và đặt hàng.</p>}
+              {activeScreen === 'order-tracking' && activeOrder && (
                 <OrderTrackingScreen
                   order={activeOrder}
-                  onUpdateStage={(stage: OrderStage) =>
-                    setActiveOrder((prev) => ({ ...prev, stage }))
-                  }
+                  onUpdateStage={() => {}}
                   onNavigate={setActiveScreen}
                 />
               )}
 
               {activeScreen === 'support-chat' && (
                 <SupportChatScreen
-                  order={activeOrder}
+                  order={activeOrder ?? {...INITIAL_ACTIVE_ORDER,id:"—",storeShortName:"Chưa có đơn",deliveryShortAddress:"—"}}
                   messages={chatMessages}
                   agentTyping={agentTyping}
                   onSendMessage={handleSendChatMessage}
@@ -468,19 +355,11 @@ export default function App() {
                 <UserProfileScreen
                   profile={userProfile}
                   deliveryAddress={deliveryAddress}
-                  activeOrder={activeOrder}
+                  pastOrders={pastOrders}
+                  activeOrder={activeOrder ?? {...INITIAL_ACTIVE_ORDER,id:"—",stage:3}}
                   deliveryNotifEnabled={deliveryNotifEnabled}
                   appliedVoucher={appliedVoucher}
-                  onUpdateProfile={(next) => {
-                    setUserProfile((prev) => ({ ...prev, ...next }));
-                    if (next.signedIn === false) {
-                      showToast('Đã đăng xuất tài khoản');
-                    } else if (next.signedIn === true) {
-                      showToast('Chào mừng bạn quay lại!');
-                    } else {
-                      showToast('Đã cập nhật hồ sơ');
-                    }
-                  }}
+                  onUpdateProfile={(next)=>{if(next.signedIn===true){setAuthOpen(true);}else if(next.signedIn===false){setToken(null);setUserProfile({...INITIAL_USER_PROFILE,name:'Khách',phone:'',points:0,tier:'',signedIn:false});setActiveOrder(null);setPastOrders([]);setChatMessages([]);setCart([]);pending.current=null;}else{showToast('API chưa hỗ trợ cập nhật hồ sơ');}}}
                   onSelectSavedAddress={(addr) => setDeliveryAddress(addr)}
                   onToggleDeliveryNotif={() => {
                     setDeliveryNotifEnabled((prev) => {
@@ -509,6 +388,9 @@ export default function App() {
           </AnimatePresence>
         </div>
 
+        {catalogLoading && <p className="p-2 text-center">Đang tải menu...</p>}
+        {catalogError && <button className="p-2 text-red-700" onClick={loadCatalog}>Không tải được menu. Thử lại</button>}
+        {authOpen && <AuthForm onClose={()=>setAuthOpen(false)} onSuccess={u=>{setUserProfile({...INITIAL_USER_PROFILE,name:u.name,phone:'',points:0,tier:'',signedIn:true});setAuthOpen(false);}}/>}
         {/* Shared 5-Tab Mobile Bottom Navigation */}
         <AppShellNav activeScreen={activeScreen} onNavigate={setActiveScreen} />
 
@@ -526,6 +408,7 @@ export default function App() {
           onChangeAddress={() => setActiveScreen('address-picker')}
           onChangeStore={() => setActiveScreen('store-map')}
           onPlaceOrder={handlePlaceOrder}
+          checkoutBusy={checkoutBusy}
         />
 
         <DishDetailModal
