@@ -61,13 +61,7 @@ export const OrderTrackingScreen: React.FC<OrderTrackingScreenProps> = ({
       setRouteProgress(0.05);
       return;
     }
-    const timer = setInterval(() => {
-      setRouteProgress((prev) => {
-        if (prev >= 0.92) return 0.42;
-        return Number((prev + 0.015).toFixed(3));
-      });
-    }, 1000);
-    return () => clearInterval(timer);
+    setRouteProgress(0.42);
   }, [order.stage]);
 
   const driverPoint = getPointAtProgress(routeProgress);
@@ -208,10 +202,10 @@ export const OrderTrackingScreen: React.FC<OrderTrackingScreenProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => onUpdateStage(((order.stage + 1) % 4) as OrderStage)}
+                disabled
                 className="rounded-full bg-light-surface-container-low px-3 py-1.5 text-[11px] font-semibold text-light-primary shrink-0 active:scale-95 transition-transform cursor-pointer"
               >
-                {order.stage === 3 ? 'Xem lại' : 'Chặng kế'}
+                Trạng thái từ máy chủ
               </button>
             </div>
 
@@ -222,7 +216,7 @@ export const OrderTrackingScreen: React.FC<OrderTrackingScreenProps> = ({
                   <button
                     key={step.label}
                     type="button"
-                    onClick={() => onUpdateStage(idx as OrderStage)}
+                    disabled
                     className="flex flex-col gap-1 text-left cursor-pointer"
                   >
                     <div

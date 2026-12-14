@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  AVAILABLE_VOUCHERS,
+
   formatVND,
-  PAST_ORDERS,
+
   SAVED_ADDRESSES,
 } from '../data/bepNhaMocData';
 import {
@@ -18,6 +18,7 @@ import { Icon } from '../components/Icon';
 import { SafeImage } from '../components/SafeImage';
 
 interface UserProfileScreenProps {
+  pastOrders: PastOrder[];
   profile: UserProfile;
   deliveryAddress: DeliveryAddress;
   activeOrder: ActiveOrder;
@@ -34,6 +35,7 @@ interface UserProfileScreenProps {
 type ActiveSheet = null | 'edit' | 'history' | 'vouchers' | 'signout';
 
 export const UserProfileScreen: React.FC<UserProfileScreenProps> = ({
+  pastOrders,
   profile,
   deliveryAddress,
   activeOrder,
@@ -256,7 +258,7 @@ export const UserProfileScreen: React.FC<UserProfileScreenProps> = ({
                       <span className="font-body text-[12px] text-light-on-surface-variant tabular-nums">
                         {appliedVoucher
                           ? `Đang áp dụng ${appliedVoucher.code} (-${formatVND(appliedVoucher.discount)})`
-                          : `${AVAILABLE_VOUCHERS.length} mã giảm 20.000đ đang khả dụng`}
+                          : `${([] as Voucher[]).length} mã giảm 20.000đ đang khả dụng`}
                       </span>
                     </div>
                   </div>
@@ -439,7 +441,7 @@ export const UserProfileScreen: React.FC<UserProfileScreenProps> = ({
                     </div>
 
                     {/* Past Delivered Orders */}
-                    {PAST_ORDERS.map((past) => (
+                    {pastOrders.map((past) => (
                       <div
                         key={past.id}
                         className="rounded-2xl bg-light-surface-container-lowest p-3.5 shadow-sm flex flex-col gap-2"
@@ -477,7 +479,7 @@ export const UserProfileScreen: React.FC<UserProfileScreenProps> = ({
 
                 {activeSheet === 'vouchers' && (
                   <div className="flex flex-col gap-3">
-                    {AVAILABLE_VOUCHERS.map((voucher) => {
+                    {([] as Voucher[]).map((voucher) => {
                       const isApplied = appliedVoucher?.id === voucher.id;
                       return (
                         <div
