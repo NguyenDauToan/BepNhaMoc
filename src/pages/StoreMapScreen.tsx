@@ -1,12 +1,20 @@
 import React, { useMemo, useState } from 'react';
-import { formatVND } from '../data/bepNhaMocData';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { DISHES, formatVND, STORES } from '../data/bepNhaMocData';
+import { COLORS, FONTS, RADII, SHADOWS } from '../theme';
 import { Dish, ScreenId, StoreBranch } from '../types';
 import { Icon } from '../components/Icon';
 import { SafeImage } from '../components/SafeImage';
+import { UrbanMapCanvas } from '../components/UrbanMapCanvas';
 
 interface StoreMapScreenProps {
-  dishes: Dish[];
-  stores: StoreBranch[];
   selectedStore: StoreBranch;
   onSelectStore: (store: StoreBranch) => void;
   onNavigate: (screen: ScreenId) => void;
@@ -14,13 +22,14 @@ interface StoreMapScreenProps {
 }
 
 export const StoreMapScreen: React.FC<StoreMapScreenProps> = ({
-  dishes, stores,
   selectedStore,
   onSelectStore,
   onNavigate,
   onQuickAdd,
 }) => {
-  const [previewStoreId, setPreviewStoreId] = useState<StoreBranch['id']>(selectedStore.id);
+  const [previewStoreId, setPreviewStoreId] = useState<StoreBranch['id']>(
+    selectedStore.id,
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [sortNearest, setSortNearest] = useState(true);
   const [onlyOpen, setOnlyOpen] = useState(false);
@@ -30,7 +39,7 @@ export const StoreMapScreen: React.FC<StoreMapScreenProps> = ({
 
   const visibleStores = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    let list = stores.filter((s) => {
+    let list = STORES.filter((s) => {
       if (onlyOpen && !s.isOpen) return false;
       if (onlySeating && !s.hasSeating) return false;
       if (
@@ -46,348 +55,738 @@ export const StoreMapScreen: React.FC<StoreMapScreenProps> = ({
       list = [...list].sort((a, b) => a.distanceMeters - b.distanceMeters);
     }
     return list;
-  }, [searchQuery, sortNearest, onlyOpen, onlySeating, stores]);
+  }, [searchQuery, sortNearest, onlyOpen, onlySeating]);
 
   const activePreviewStore =
-    stores.find((s) => s.id === previewStoreId) ?? selectedStore;
+    STORES.find((s) => s.id === previewStoreId) ?? STORES[0];
 
   const availableDishes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return dishes.filter(
+    return DISHES.filter(
       (d) =>
         d.availableAt.includes(activePreviewStore.id) &&
         (!q ||
           d.name.toLowerCase().includes(q) ||
           activePreviewStore.name.toLowerCase().includes(q)),
     );
-  }, [activePreviewStore, searchQuery, dishes]);
-
-  const userPos = { x: 168, y: 218 };
+  }, [activePreviewStore, searchQuery]);
 
   return (
-    <div className="h-full overflow-y-auto no-scrollbar flex flex-col bg-light-surface pb-6">
-      {/* Top Half: Interactive Google Maps Split */}
-      <section
-        aria-label="Bản đồ Google Maps các chi nhánh"
-        className="relative w-full h-[330px] shrink-0 bg-light-surface-variant overflow-hidden"
-      >
-        <svg
-          viewBox="0 0 390 340"
-          preserveAspectRatio="xMidYMid slice"
-          className="w-full h-full object-cover absolute inset-0"
-          aria-hidden="true"
-        >
-          <rect width="390" height="340" fill="#EAE6DA" />
-          <rect x="20" y="95" width="76" height="58" rx="8" fill="#D5E5C5" />
-          <rect x="276" y="210" width="84" height="65" rx="8" fill="#D5E5C5" />
-          <path
-            d="M-10 300 Q 110 270, 210 292 T 410 278"
-            stroke="#BDD6E6"
-            strokeWidth="18"
-            fill="none"
-          />
-          <path
-            d="M0 78 L390 78 M0 164 L390 164 M0 245 L390 245"
-            stroke="#FFFFFF"
-            strokeWidth="6"
-          />
-          <path
-            d="M108 0 L108 340 M220 0 L220 340 M325 0 L325 340"
-            stroke="#FFFFFF"
-            strokeWidth="6"
-          />
-          <path d="M-10 120 L400 205" stroke="#FFF8E1" strokeWidth="11" />
-          <path d="M155 -10 L175 350" stroke="#FFF8E1" strokeWidth="10" />
-
-          {showDirections && (
-            <path
-              d={`M ${userPos.x} ${userPos.y} L ${userPos.x} 164 L ${activePreviewStore.mapSvgPos.x} ${activePreviewStore.mapSvgPos.y}`}
-              stroke="#496811"
-              strokeWidth="4.5"
-              strokeDasharray="8 6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-            />
-          )}
-
-          <text x="18" y="114" fill="#6F6B5E" fontSize="9" fontFamily="Fredoka, sans-serif">
-            Công viên Tao Đàn
-          </text>
-          <text x="182" y="158" fill="#5C584C" fontSize="9" fontFamily="Fredoka, sans-serif">
-            Đ. Võ Văn Tần
-          </text>
-          <text x="114" y="240" fill="#5C584C" fontSize="9" fontFamily="Fredoka, sans-serif">
-            Đ. Nguyễn Đình Chiểu
-          </text>
-        </svg>
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      style={styles.screen}
+      contentContainerStyle={styles.scrollContent}
+    >
+      {/* Top Half: Interactive Map */}
+      <View style={styles.mapContainer}>
+        <UrbanMapCanvas
+          variant="store"
+          showStoreDirection={showDirections}
+          storeTargetPct={{
+            x: activePreviewStore.pinCoords.xPct,
+            y: activePreviewStore.pinCoords.yPct,
+          }}
+        />
 
         {/* Floating Search & Filter Controls */}
-        <div className="relative z-10 p-4 flex flex-col gap-2.5">
-          <div className="relative flex items-center">
-            <Icon
-              name="search"
-              className="text-[18px] text-light-primary absolute left-3.5 pointer-events-none"
-            />
-            <input
-              type="search"
+        <View style={styles.mapOverlayTop}>
+          <View style={styles.searchBar}>
+            <Icon name="search" size={18} color={COLORS.primary} />
+            <TextInput
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChangeText={setSearchQuery}
               placeholder="Tìm chi nhánh hoặc món gần bạn..."
-              className="w-full rounded-full border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-4 py-2.5 font-body text-[14px] text-light-on-surface placeholder:text-light-on-surface-variant shadow-md focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none"
+              placeholderTextColor={COLORS.onSurfaceVariant}
+              style={styles.searchInput}
             />
-          </div>
+          </View>
 
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-            <button
-              type="button"
-              onClick={() => setSortNearest((v) => !v)}
-              className={`inline-flex items-center gap-1 rounded-full shadow-sm px-3.5 py-1.5 font-body text-[12px] font-medium shrink-0 transition-colors active:scale-95 cursor-pointer whitespace-nowrap ${
-                sortNearest
-                  ? 'bg-light-primary text-light-on-primary'
-                  : 'bg-light-surface-container-low text-light-on-surface'
-              }`}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterChipsRow}
+          >
+            <Pressable
+              onPress={() => setSortNearest((v) => !v)}
+              style={[styles.filterChip, sortNearest && styles.filterChipActive]}
             >
-              <Icon name="near_me" className="text-[14px]" />
-              <span>Gần tôi nhất</span>
-            </button>
+              <Icon
+                name="near_me"
+                size={14}
+                color={sortNearest ? COLORS.onPrimary : COLORS.onSurface}
+              />
+              <Text
+                style={[
+                  styles.filterChipText,
+                  sortNearest && styles.filterChipTextActive,
+                ]}
+              >
+                Gần tôi nhất
+              </Text>
+            </Pressable>
 
-            <button
-              type="button"
-              onClick={() => setOnlyOpen((v) => !v)}
-              className={`inline-flex items-center gap-1 rounded-full shadow-sm px-3.5 py-1.5 font-body text-[12px] font-medium shrink-0 transition-colors active:scale-95 cursor-pointer whitespace-nowrap ${
-                onlyOpen
-                  ? 'bg-light-primary text-light-on-primary'
-                  : 'bg-light-surface-container-low text-light-on-surface'
-              }`}
+            <Pressable
+              onPress={() => setOnlyOpen((v) => !v)}
+              style={[styles.filterChip, onlyOpen && styles.filterChipActive]}
             >
-              <span>Đang mở cửa</span>
-            </button>
+              <Text
+                style={[
+                  styles.filterChipText,
+                  onlyOpen && styles.filterChipTextActive,
+                ]}
+              >
+                Đang mở cửa
+              </Text>
+            </Pressable>
 
-            <button
-              type="button"
-              onClick={() => setOnlySeating((v) => !v)}
-              className={`inline-flex items-center gap-1 rounded-full shadow-sm px-3.5 py-1.5 font-body text-[12px] font-medium shrink-0 transition-colors active:scale-95 cursor-pointer whitespace-nowrap ${
-                onlySeating
-                  ? 'bg-light-primary text-light-on-primary'
-                  : 'bg-light-surface-container-low text-light-on-surface'
-              }`}
+            <Pressable
+              onPress={() => setOnlySeating((v) => !v)}
+              style={[styles.filterChip, onlySeating && styles.filterChipActive]}
             >
-              <span>Có chỗ ngồi</span>
-            </button>
-          </div>
-        </div>
+              <Text
+                style={[
+                  styles.filterChipText,
+                  onlySeating && styles.filterChipTextActive,
+                ]}
+              >
+                Có chỗ ngồi
+              </Text>
+            </Pressable>
+          </ScrollView>
+        </View>
 
         {/* User Current Location Marker */}
-        <div
-          className="absolute left-[41%] top-[61%] z-10 flex items-center justify-center pointer-events-none"
-          title="Vị trí của bạn"
+        <View
+          pointerEvents="none"
+          style={[
+            styles.userDotHalo,
+            gpsFocused && { transform: [{ scale: 1.25 }] },
+          ]}
         >
-          <span
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-transform duration-300 ${
-              gpsFocused ? 'bg-light-primary/35 scale-125' : 'bg-light-primary/20'
-            }`}
-          >
-            <span className="w-4 h-4 rounded-full bg-light-primary border-2 border-light-on-primary shadow" />
-          </span>
-        </div>
+          <View style={styles.userDotCore} />
+        </View>
 
-        {/* Store Pins on Map */}
+        {/* Store Pins */}
         {visibleStores.map((store) => {
           const isActive = store.id === activePreviewStore.id;
           return (
-            <button
+            <Pressable
               key={store.id}
-              type="button"
-              onClick={() => setPreviewStoreId(store.id)}
-              style={{ left: `${store.pinCoords.xPct}%`, top: `${store.pinCoords.yPct}%` }}
-              className={`absolute z-10 flex flex-col items-center transition-transform duration-150 cursor-pointer -translate-x-1/2 -translate-y-1/2 ${
-                isActive ? 'scale-110 z-20' : 'active:scale-95'
-              }`}
+              onPress={() => setPreviewStoreId(store.id)}
+              style={[
+                styles.storePinWrap,
+                {
+                  left: `${store.pinCoords.xPct}%`,
+                  top: `${store.pinCoords.yPct}%`,
+                  zIndex: isActive ? 20 : 10,
+                  transform: [
+                    { translateX: -36 },
+                    { translateY: -18 },
+                    { scale: isActive ? 1.08 : 1 },
+                  ],
+                },
+              ]}
             >
-              <span
-                className={`rounded-full px-2.5 py-1 font-body text-[12px] font-medium shadow-md flex items-center gap-1 whitespace-nowrap ${
-                  isActive
-                    ? 'bg-light-primary text-light-on-primary'
-                    : 'bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant'
-                }`}
+              <View
+                style={[
+                  styles.storePinPill,
+                  isActive ? styles.storePinPillActive : styles.storePinPillIdle,
+                ]}
               >
                 <Icon
                   name="restaurant"
                   filled
-                  className={`text-[14px] ${
-                    isActive ? 'text-light-on-primary' : 'text-light-primary'
-                  }`}
+                  size={14}
+                  color={isActive ? COLORS.onPrimary : COLORS.primary}
                 />
-                {store.distanceLabel}
-              </span>
-              <span
-                className={`w-2.5 h-2.5 rotate-45 -mt-1 ${
+                <Text
+                  style={[
+                    styles.storePinText,
+                    isActive && styles.storePinTextActive,
+                  ]}
+                >
+                  {store.distanceLabel}
+                </Text>
+              </View>
+              <View
+                style={[
+                  styles.storePinArrow,
                   isActive
-                    ? 'bg-light-primary'
-                    : 'bg-light-surface-container-lowest border-r border-b border-light-outline-variant'
-                }`}
+                    ? styles.storePinArrowActive
+                    : styles.storePinArrowIdle,
+                ]}
               />
-            </button>
+            </Pressable>
           );
         })}
 
-        {/* Google Maps Badge + GPS Locate Button */}
-        <div className="absolute bottom-5 left-4 z-10 rounded-lg bg-light-surface-container-lowest/90 px-2 py-0.5 shadow-sm">
-          <span className="font-body text-[12px] font-medium text-light-on-surface-variant">
-            Google Maps
-          </span>
-        </div>
+        {/* Google Maps Badge + GPS Locate */}
+        <View style={styles.mapBadge}>
+          <Text style={styles.mapBadgeText}>Google Maps</Text>
+        </View>
 
-        <button
-          type="button"
-          onClick={() => {
+        <Pressable
+          onPress={() => {
             setGpsFocused(true);
             setTimeout(() => setGpsFocused(false), 900);
           }}
-          aria-label="Định vị vị trí hiện tại"
-          className="absolute bottom-5 right-4 z-10 inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest text-light-on-surface shadow-md active:scale-95 cursor-pointer"
+          accessibilityLabel="Định vị vị trí hiện tại"
+          style={({ pressed }) => [styles.gpsBtn, pressed && styles.pressed]}
         >
-          <Icon name="my_location" className="text-[18px] text-light-primary" />
-        </button>
-      </section>
+          <Icon name="my_location" size={18} color={COLORS.primary} />
+        </Pressable>
+      </View>
 
-      {/* Bottom Sheet: Selected Store Details & Available Dishes */}
-      <main className="flex flex-col gap-4 px-4 pt-3.5 -mt-4 rounded-t-3xl bg-light-surface relative z-10">
-        <div className="w-10 h-1 rounded-full bg-light-outline-variant mx-auto" />
+      {/* Bottom Sheet Details */}
+      <View style={styles.sheet}>
+        <View style={styles.handle} />
 
         {/* Selected Store Card */}
-        <article className="w-full rounded-2xl bg-light-surface-container-lowest p-4 shadow-sm flex flex-col gap-3">
-          <div className="flex gap-3 items-center">
+        <View style={styles.storeCard}>
+          <View style={styles.storeCardTop}>
             <SafeImage
-              src={activePreviewStore.image}
+              uri={activePreviewStore.image}
               alt={activePreviewStore.name}
               fallbackType="store"
-              className="w-20 h-20 rounded-xl object-cover shrink-0"
+              style={styles.storeImg}
             />
-            <div className="flex flex-col gap-1 min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="rounded-full bg-light-primary-container text-light-on-primary-container px-2.5 py-0.5 font-body text-[12px] font-medium whitespace-nowrap">
-                  Đang mở cửa
-                </span>
-                <span className="font-mono text-[12px] font-medium text-light-primary tabular-nums whitespace-nowrap">
-                  {activePreviewStore.distanceLabel} • {activePreviewStore.etaLabel}
-                </span>
-              </div>
-              <h1 className="font-body text-[18px] leading-[24px] font-semibold text-light-on-surface">
-                {activePreviewStore.name}
-              </h1>
-              <p className="font-body text-[12px] text-light-on-surface-variant">
+            <View style={styles.storeInfoCol}>
+              <View style={styles.storeMetaRow}>
+                <View style={styles.openPill}>
+                  <Text style={styles.openPillText}>Đang mở cửa</Text>
+                </View>
+                <Text style={styles.storeDistText}>
+                  {activePreviewStore.distanceLabel} •{' '}
+                  {activePreviewStore.etaLabel}
+                </Text>
+              </View>
+              <Text style={styles.storeName}>{activePreviewStore.name}</Text>
+              <Text style={styles.storeAddress}>
                 {activePreviewStore.address}
-              </p>
-            </div>
-          </div>
+              </Text>
+            </View>
+          </View>
 
-          {showDirections && (
-            <div className="rounded-xl bg-light-surface-container-low px-3.5 py-2.5 text-xs text-light-on-surface flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 min-w-0">
-                <Icon name="two_wheeler" className="text-base text-light-primary shrink-0" />
-                <span className="truncate">
+          {showDirections ? (
+            <View style={styles.directionBanner}>
+              <View style={styles.directionLeft}>
+                <Icon name="two_wheeler" size={16} color={COLORS.primary} />
+                <Text numberOfLines={1} style={styles.directionText}>
                   Đ. Nguyễn Đình Chiểu → Đ. Võ Văn Tần ({activePreviewStore.distanceLabel})
-                </span>
-              </span>
-              <span className="font-mono font-semibold text-light-primary shrink-0">~4 phút</span>
-            </div>
-          )}
+                </Text>
+              </View>
+              <Text style={styles.directionEta}>~4 phút</Text>
+            </View>
+          ) : null}
 
-          <footer className="grid grid-cols-2 gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => setShowDirections((v) => !v)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container px-4 py-2.5 font-body text-[12px] font-semibold active:scale-95 transition-transform cursor-pointer"
+          <View style={styles.storeActionsRow}>
+            <Pressable
+              onPress={() => setShowDirections((v) => !v)}
+              style={({ pressed }) => [
+                styles.secondaryBtn,
+                pressed && styles.pressed,
+              ]}
             >
-              <Icon name="directions" className="text-[16px]" />
-              <span>{showDirections ? 'Ẩn đường đi' : 'Chỉ đường'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
+              <Icon
+                name="directions"
+                size={16}
+                color={COLORS.onSecondaryContainer}
+              />
+              <Text style={styles.secondaryBtnText}>
+                {showDirections ? 'Ẩn đường đi' : 'Chỉ đường'}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
                 onSelectStore(activePreviewStore);
                 onNavigate('home');
               }}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-light-primary text-light-on-primary px-4 py-2.5 font-body text-[12px] font-semibold active:scale-95 transition-transform cursor-pointer"
+              style={({ pressed }) => [
+                styles.primaryBtn,
+                pressed && styles.pressed,
+              ]}
             >
-              <Icon name="check_circle" className="text-[16px]" />
-              <span>Chọn bếp này</span>
-            </button>
-          </footer>
-        </article>
+              <Icon name="check_circle" size={16} color={COLORS.onPrimary} />
+              <Text style={styles.primaryBtnText}>Chọn bếp này</Text>
+            </Pressable>
+          </View>
+        </View>
 
-        {/* Quick Branch Switcher Chips */}
-        {visibleStores.length > 1 && (
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-            {visibleStores.map((st) => (
-              <button
-                key={st.id}
-                type="button"
-                onClick={() => setPreviewStoreId(st.id)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-medium shrink-0 transition-colors active:scale-95 cursor-pointer whitespace-nowrap ${
-                  st.id === activePreviewStore.id
-                    ? 'bg-light-primary-container text-light-on-primary-container font-semibold'
-                    : 'bg-light-surface-container-low text-light-on-surface'
-                }`}
-              >
-                {st.shortName} ({st.distanceLabel})
-              </button>
-            ))}
-          </div>
-        )}
+        {/* Quick Branch Switcher */}
+        {visibleStores.length > 1 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.branchChips}
+          >
+            {visibleStores.map((st) => {
+              const active = st.id === activePreviewStore.id;
+              return (
+                <Pressable
+                  key={st.id}
+                  onPress={() => setPreviewStoreId(st.id)}
+                  style={[
+                    styles.branchChip,
+                    active && styles.branchChipActive,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.branchChipText,
+                      active && styles.branchChipTextActive,
+                    ]}
+                  >
+                    {st.shortName} ({st.distanceLabel})
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        ) : null}
 
-        {/* Dishes Available at Selected Branch */}
-        <section className="flex flex-col gap-2.5">
-          <div className="flex items-baseline justify-between">
-            <h2 className="font-headline text-[20px] leading-[28px] text-light-on-surface">
-              Món sẵn sàng giao tại bếp
-            </h2>
-            <span className="font-body text-[12px] font-medium text-light-on-surface-variant tabular-nums">
+        {/* Dishes Available at Branch */}
+        <View style={styles.dishesSection}>
+          <View style={styles.dishesHeader}>
+            <Text style={styles.dishesHeadline}>Món sẵn sàng giao tại bếp</Text>
+            <Text style={styles.dishesCount}>
               Còn {activePreviewStore.readyCount} món
-            </span>
-          </div>
+            </Text>
+          </View>
 
-          <div className="grid grid-cols-1 gap-2.5">
+          <View style={styles.dishesList}>
             {availableDishes.map((dish) => (
-              <article
-                key={dish.id}
-                className="rounded-2xl bg-light-surface-container-lowest p-3 shadow-sm flex items-center gap-3"
-              >
+              <View key={dish.id} style={styles.dishCard}>
                 <SafeImage
-                  src={dish.image}
+                  uri={dish.image}
                   alt={dish.name}
-                  className="w-16 h-16 rounded-xl object-cover shrink-0"
+                  style={styles.dishThumb}
                   fallbackLabel={dish.name}
                 />
-                <div className="flex flex-col flex-1 min-w-0">
-                  <h3 className="font-body text-[16px] leading-[22px] font-semibold text-light-on-surface truncate">
+                <View style={styles.dishBody}>
+                  <Text numberOfLines={1} style={styles.dishTitle}>
                     {dish.name}
-                  </h3>
-                  <span className="font-body text-[12px] text-light-on-surface-variant">
-                    {dish.branchStatusNote}
-                  </span>
-                  <span className="font-mono text-[12px] font-medium text-light-primary tabular-nums pt-0.5">
-                    {formatVND(dish.price)}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
+                  </Text>
+                  <Text style={styles.dishStatus}>{dish.branchStatusNote}</Text>
+                  <Text style={styles.dishPrice}>{formatVND(dish.price)}</Text>
+                </View>
+                <Pressable
+                  onPress={() => {
                     onSelectStore(activePreviewStore);
                     onQuickAdd(dish);
                   }}
-                  aria-label={`Thêm ${dish.name}`}
-                  className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary-container text-light-on-primary-container shrink-0 active:scale-95 transition-transform cursor-pointer"
+                  accessibilityLabel={`Thêm ${dish.name}`}
+                  style={({ pressed }) => [
+                    styles.addCircleBtn,
+                    pressed && styles.pressed,
+                  ]}
                 >
-                  <Icon name="add" className="text-[18px]" />
-                </button>
-              </article>
+                  <Icon
+                    name="add"
+                    size={18}
+                    color={COLORS.onPrimaryContainer}
+                  />
+                </Pressable>
+              </View>
             ))}
-          </div>
-        </section>
-      </main>
-    </div>
+          </View>
+        </View>
+      </View>
+    </ScrollView>
   );
 };
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: COLORS.surface,
+  },
+  scrollContent: {
+    paddingBottom: 24,
+  },
+  mapContainer: {
+    height: 330,
+    width: '100%',
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  mapOverlayTop: {
+    padding: 16,
+    gap: 10,
+    zIndex: 15,
+  },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.surfaceContainerLowest,
+    borderWidth: 1,
+    borderColor: COLORS.outlineVariant,
+    borderRadius: RADII.full,
+    paddingHorizontal: 14,
+    minHeight: 42,
+    ...SHADOWS.md,
+  },
+  searchInput: {
+    flex: 1,
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    color: COLORS.onSurface,
+    paddingVertical: 9,
+  },
+  filterChipsRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  filterChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: COLORS.surfaceContainerLow,
+    borderRadius: RADII.full,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    ...SHADOWS.sm,
+  },
+  filterChipActive: {
+    backgroundColor: COLORS.primary,
+  },
+  filterChipText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.onSurface,
+  },
+  filterChipTextActive: {
+    color: COLORS.onPrimary,
+  },
+  userDotHalo: {
+    position: 'absolute',
+    left: '41%',
+    top: '61%',
+    width: 32,
+    height: 32,
+    borderRadius: RADII.full,
+    backgroundColor: 'rgba(73, 104, 17, 0.22)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    transform: [{ translateX: -16 }, { translateY: -16 }],
+  },
+  userDotCore: {
+    width: 16,
+    height: 16,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.primary,
+    borderWidth: 2,
+    borderColor: COLORS.onPrimary,
+    ...SHADOWS.sm,
+  },
+  storePinWrap: {
+    position: 'absolute',
+    alignItems: 'center',
+  },
+  storePinPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: RADII.full,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    ...SHADOWS.md,
+  },
+  storePinPillActive: {
+    backgroundColor: COLORS.primary,
+  },
+  storePinPillIdle: {
+    backgroundColor: COLORS.surfaceContainerLowest,
+    borderWidth: 1,
+    borderColor: COLORS.outlineVariant,
+  },
+  storePinText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.onSurface,
+  },
+  storePinTextActive: {
+    color: COLORS.onPrimary,
+  },
+  storePinArrow: {
+    width: 9,
+    height: 9,
+    marginTop: -4,
+    transform: [{ rotate: '45deg' }],
+  },
+  storePinArrowActive: {
+    backgroundColor: COLORS.primary,
+  },
+  storePinArrowIdle: {
+    backgroundColor: COLORS.surfaceContainerLowest,
+    borderRightWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: COLORS.outlineVariant,
+  },
+  mapBadge: {
+    position: 'absolute',
+    bottom: 20,
+    left: 16,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    borderRadius: RADII.sm,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    ...SHADOWS.sm,
+  },
+  mapBadgeText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.onSurfaceVariant,
+  },
+  gpsBtn: {
+    position: 'absolute',
+    bottom: 20,
+    right: 16,
+    width: 40,
+    height: 40,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.surfaceContainerLowest,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SHADOWS.md,
+  },
+  sheet: {
+    marginTop: -14,
+    borderTopLeftRadius: RADII.xxl,
+    borderTopRightRadius: RADII.xxl,
+    backgroundColor: COLORS.surface,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    gap: 14,
+  },
+  handle: {
+    width: 40,
+    height: 4,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.outlineVariant,
+    alignSelf: 'center',
+  },
+  storeCard: {
+    backgroundColor: COLORS.surfaceContainerLowest,
+    borderRadius: RADII.lg,
+    padding: 14,
+    gap: 12,
+    ...SHADOWS.sm,
+  },
+  storeCardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  storeImg: {
+    width: 78,
+    height: 78,
+    borderRadius: RADII.md,
+  },
+  storeInfoCol: {
+    flex: 1,
+    gap: 4,
+  },
+  storeMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  openPill: {
+    backgroundColor: COLORS.primaryContainer,
+    borderRadius: RADII.full,
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+  },
+  openPillText: {
+    fontFamily: FONTS.body,
+    fontSize: 11,
+    fontWeight: '500',
+    color: COLORS.onPrimaryContainer,
+  },
+  storeDistText: {
+    fontFamily: FONTS.mono,
+    fontSize: 11,
+    fontWeight: '500',
+    color: COLORS.primary,
+    fontVariant: ['tabular-nums'],
+  },
+  storeName: {
+    fontFamily: FONTS.body,
+    fontSize: 17,
+    lineHeight: 22,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+  },
+  storeAddress: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    color: COLORS.onSurfaceVariant,
+  },
+  directionBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    backgroundColor: COLORS.surfaceContainerLow,
+    borderRadius: RADII.md,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+  },
+  directionLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
+  directionText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    color: COLORS.onSurface,
+    flex: 1,
+  },
+  directionEta: {
+    fontFamily: FONTS.mono,
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.primary,
+  },
+  storeActionsRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  secondaryBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: COLORS.secondaryContainer,
+    borderRadius: RADII.full,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+  },
+  secondaryBtnText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.onSecondaryContainer,
+  },
+  primaryBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: COLORS.primary,
+    borderRadius: RADII.full,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+  },
+  primaryBtnText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.onPrimary,
+  },
+  branchChips: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  branchChip: {
+    backgroundColor: COLORS.surfaceContainerLow,
+    borderRadius: RADII.full,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  branchChipActive: {
+    backgroundColor: COLORS.primaryContainer,
+  },
+  branchChipText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.onSurface,
+  },
+  branchChipTextActive: {
+    color: COLORS.onPrimaryContainer,
+    fontWeight: '600',
+  },
+  dishesSection: {
+    gap: 10,
+  },
+  dishesHeader: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+  },
+  dishesHeadline: {
+    fontFamily: FONTS.headline,
+    fontSize: 20,
+    lineHeight: 28,
+    color: COLORS.onSurface,
+  },
+  dishesCount: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.onSurfaceVariant,
+    fontVariant: ['tabular-nums'],
+  },
+  dishesList: {
+    gap: 10,
+  },
+  dishCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: COLORS.surfaceContainerLowest,
+    borderRadius: RADII.lg,
+    padding: 12,
+    ...SHADOWS.sm,
+  },
+  dishThumb: {
+    width: 64,
+    height: 64,
+    borderRadius: RADII.md,
+  },
+  dishBody: {
+    flex: 1,
+    gap: 2,
+  },
+  dishTitle: {
+    fontFamily: FONTS.body,
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+  },
+  dishStatus: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    color: COLORS.onSurfaceVariant,
+  },
+  dishPrice: {
+    fontFamily: FONTS.mono,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.primary,
+    fontVariant: ['tabular-nums'],
+    marginTop: 2,
+  },
+  addCircleBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.primaryContainer,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: {
+    opacity: 0.88,
+    transform: [{ scale: 0.96 }],
+  },
+});

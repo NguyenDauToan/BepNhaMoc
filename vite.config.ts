@@ -31,7 +31,12 @@ export default defineConfig(() => {
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
+        'react-native': 'react-native-web',
       },
+      extensions: ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.jsx', '.js'],
+    },
+    define: {
+      __DEV__: JSON.stringify(process.env.NODE_ENV !== 'production'),
     },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.

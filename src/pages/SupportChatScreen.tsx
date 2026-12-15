@@ -1,9 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { IMAGES } from '../data/bepNhaMocData';
-import { ActiveOrder, ChatMessage, ScreenId } from '../types';
+import {
+  Linking,
+  Pressable,
+  ScrollView,
+  ScrollViewMethods,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { BottomSheet } from '../components/BottomSheet';
 import { Icon } from '../components/Icon';
 import { SafeImage } from '../components/SafeImage';
+import { IMAGES } from '../data/bepNhaMocData';
+import { COLORS, FONTS, RADII, SHADOWS } from '../theme';
+import { ActiveOrder, ChatMessage, ScreenId } from '../types';
 
 interface SupportChatScreenProps {
   order: ActiveOrder;
@@ -15,6 +26,33 @@ interface SupportChatScreenProps {
 
 const ORDER_STAGE_NAMES = ['Đã nhận', 'Đang nấu', 'Đang giao', 'Hoàn tất'];
 
+const QUICK_REPLIES = [
+  { label: 'Thêm đũa muỗng', payload: 'Cho mình xin thêm đũa muỗng' },
+  { label: 'Đổi địa chỉ giao', payload: 'Đổi địa chỉ giao trên map' },
+  { label: 'Kiểm tra hóa đơn', payload: 'Kiểm tra hóa đơn' },
+];
+
+const QUICK_ATTACH_PHOTOS = [
+  {
+    id: 'photo-meal',
+    label: 'Ảnh phần cơm đã nhận',
+    caption: 'Mình gửi ảnh kiểm tra phần Cơm Tấm Sườn Bì Chả',
+    uri: IMAGES.comTamSuon,
+  },
+  {
+    id: 'photo-drink',
+    label: 'Ảnh trà tắc kèm đơn',
+    caption: 'Mình gửi ảnh món Trà Tắc Mật Ong Nhà Làm',
+    uri: IMAGES.traTacMatOng,
+  },
+  {
+    id: 'photo-store',
+    label: 'Ảnh vị trí nhận hàng',
+    caption: 'Mình gửi ảnh mặt tiền vị trí giao hàng',
+    uri: IMAGES.storeVoVanTan,
+  },
+];
+
 export const SupportChatScreen: React.FC<SupportChatScreenProps> = ({
   order,
   messages,
@@ -24,269 +62,674 @@ export const SupportChatScreen: React.FC<SupportChatScreenProps> = ({
 }) => {
   const [inputValue, setInputValue] = useState('');
   const [showHotlineModal, setShowHotlineModal] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const [showPhotoPicker, setShowPhotoPicker] = useState(false);
+  const scrollRef = useRef<ScrollViewMethods | null>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const timer = setTimeout(() => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    }, 60);
+    return () => clearTimeout(timer);
   }, [messages.length, agentTyping]);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSend = () => {
     const trimmed = inputValue.trim();
     if (!trimmed) return;
     onSendMessage(trimmed);
     setInputValue('');
   };
 
-  const handleFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        onSendMessage(`Đã gửi ảnh: ${file.name}`, reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
+  const handleCallHotline = () => {
+    setShowHotlineModal(false);
+    Linking.openURL('tel:1900636882').catch(() => {
+      // ignore if dialer unavailable
+    });
   };
 
   return (
-    <div className="relative h-full flex flex-col bg-light-surface">
+    <View style={styles.root}>
       {/* CSKH Agent Header */}
-      <header className="shrink-0 z-20 bg-light-surface-container-lowest/95 backdrop-blur-md px-4 py-3 flex items-center justify-between gap-3 border-b border-light-outline-variant/40">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="relative shrink-0">
+      <View style={styles.header}>
+        <View style={styles.agentLeft}>
+          <View style={styles.avatarWrap}>
             <SafeImage
-              src={IMAGES.cskhAvatar}
+              uri={IMAGES.cskhAvatar}
               alt="Chuyên viên CSKH Thảo Vy"
               fallbackType="avatar"
-              className="w-11 h-11 rounded-full object-cover"
+              style={styles.agentAvatar}
             />
-            <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-success border-2 border-light-surface-container-lowest" />
-          </div>
-          <div className="flex flex-col min-w-0">
-            <h1 className="font-body text-[16px] leading-[22px] font-semibold text-light-on-surface truncate">
+            <View style={styles.onlineDot} />
+          </View>
+          <View style={styles.agentMeta}>
+            <Text numberOfLines={1} style={styles.agentName}>
               Thảo Vy — CSKH Nhà Mộc
-            </h1>
-            <span className="font-body text-[12px] text-success">
+            </Text>
+            <Text numberOfLines={1} style={styles.agentStatus}>
               Đang trực tuyến • Phản hồi trong 1 phút
-            </span>
-          </div>
-        </div>
+            </Text>
+          </View>
+        </View>
 
-        <button
-          type="button"
-          onClick={() => setShowHotlineModal(true)}
-          aria-label="Gọi tổng đài CSKH"
-          className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary-container text-light-on-primary-container shrink-0 active:scale-95 transition-transform cursor-pointer"
+        <Pressable
+          onPress={() => setShowHotlineModal(true)}
+          accessibilityLabel="Gọi tổng đài CSKH"
+          style={({ pressed }) => [styles.callBtn, pressed && styles.pressed]}
         >
-          <Icon name="call" className="text-[18px]" />
-        </button>
-      </header>
+          <Icon name="call" size={18} color={COLORS.onPrimaryContainer} />
+        </Pressable>
+      </View>
 
       {/* Linked Active Order Context */}
-      <div className="shrink-0 px-4 pt-3">
-        <button
-          type="button"
-          onClick={() => onNavigate('order-tracking')}
-          className="w-full rounded-2xl bg-light-surface-container-low p-3 flex items-center justify-between gap-2 transition-colors duration-120 active:scale-[0.99] hover:bg-light-surface-container text-left cursor-pointer"
+      <View style={styles.orderBannerWrap}>
+        <Pressable
+          onPress={() => onNavigate('order-tracking')}
+          style={({ pressed }) => [
+            styles.orderBanner,
+            pressed && styles.pressedSoft,
+          ]}
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Icon name="receipt_long" className="text-[20px] text-light-primary shrink-0" />
-            <div className="flex flex-col min-w-0">
-              <span className="font-body text-[14px] font-semibold text-light-on-surface tabular-nums">
+          <View style={styles.orderBannerLeft}>
+            <Icon name="receipt_long" size={20} color={COLORS.primary} />
+            <View style={styles.orderBannerTextCol}>
+              <Text numberOfLines={1} style={styles.orderBannerTitle}>
                 Đơn {order.id} • {ORDER_STAGE_NAMES[order.stage]}
-              </span>
-              <span className="font-body text-[12px] text-light-on-surface-variant truncate">
+              </Text>
+              <Text numberOfLines={1} style={styles.orderBannerSub}>
                 {order.storeShortName} → {order.deliveryShortAddress}
-              </span>
-            </div>
-          </div>
+              </Text>
+            </View>
+          </View>
           <Icon
             name="chevron_right"
-            className="text-[18px] text-light-on-surface-variant shrink-0"
+            size={18}
+            color={COLORS.onSurfaceVariant}
           />
-        </button>
-      </div>
+        </Pressable>
+      </View>
 
       {/* Scrollable 1-1 Chat Thread */}
-      <main className="flex-1 overflow-y-auto no-scrollbar flex flex-col gap-3 px-4 pt-4 pb-4">
-        <div className="mx-auto rounded-full bg-light-surface-container px-3 py-1">
-          <span className="font-mono text-[12px] font-medium text-light-on-surface-variant tabular-nums">
-            Hôm nay • 12:08
-          </span>
-        </div>
+      <ScrollView
+        ref={scrollRef}
+        style={styles.chatScroll}
+        contentContainerStyle={styles.chatContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.datePill}>
+          <Text style={styles.datePillText}>Hôm nay • 12:08</Text>
+        </View>
 
         {messages.map((msg) => {
           if (msg.sender === 'agent') {
             return (
-              <div key={msg.id} className="flex items-end gap-2 max-w-[85%]">
+              <View key={msg.id} style={styles.agentMsgRow}>
                 <SafeImage
-                  src={IMAGES.cskhAvatar}
+                  uri={IMAGES.cskhAvatar}
                   alt="Thảo Vy"
                   fallbackType="avatar"
-                  className="w-7 h-7 rounded-full object-cover shrink-0"
+                  style={styles.smallAvatar}
                 />
-                <div className="rounded-2xl rounded-bl-sm bg-light-surface-container-lowest p-3 shadow-sm flex flex-col gap-1">
-                  <p className="font-body text-[14px] leading-[20px] text-light-on-surface">
-                    {msg.text}
-                  </p>
-                  <span className="font-mono text-[11px] font-medium text-light-on-surface-variant tabular-nums self-end">
-                    {msg.time}
-                  </span>
-                </div>
-              </div>
+                <View style={styles.agentBubble}>
+                  <Text style={styles.agentBubbleText}>{msg.text}</Text>
+                  <Text style={styles.agentTime}>{msg.time}</Text>
+                </View>
+              </View>
             );
           }
 
           return (
-            <div
-              key={msg.id}
-              className="flex flex-col items-end gap-1 max-w-[85%] self-end"
-            >
-              <div className="rounded-2xl rounded-br-sm bg-light-primary text-light-on-primary p-3 shadow-sm flex flex-col gap-1.5">
-                {msg.attachmentImage && (
-                  <img
-                    src={msg.attachmentImage}
+            <View key={msg.id} style={styles.userMsgRow}>
+              <View style={styles.userBubble}>
+                {msg.attachmentImage ? (
+                  <SafeImage
+                    uri={msg.attachmentImage}
                     alt="Hình ảnh đính kèm"
-                    className="max-w-[200px] rounded-xl object-cover"
+                    style={styles.attachmentImg}
                   />
-                )}
-                <p className="font-body text-[14px] leading-[20px]">{msg.text}</p>
-                <span className="font-mono text-[11px] font-medium text-light-on-primary/80 tabular-nums self-end">
-                  {msg.time}
-                </span>
-              </div>
-            </div>
+                ) : null}
+                <Text style={styles.userBubbleText}>{msg.text}</Text>
+                <Text style={styles.userTime}>{msg.time}</Text>
+              </View>
+            </View>
           );
         })}
 
-        {agentTyping && (
-          <div className="flex items-end gap-2 max-w-[80%]">
+        {agentTyping ? (
+          <View style={styles.agentMsgRow}>
             <SafeImage
-              src={IMAGES.cskhAvatar}
+              uri={IMAGES.cskhAvatar}
               alt="Thảo Vy"
               fallbackType="avatar"
-              className="w-7 h-7 rounded-full object-cover shrink-0"
+              style={styles.smallAvatar}
             />
-            <div className="rounded-2xl rounded-bl-sm bg-light-surface-container-lowest px-3.5 py-2.5 shadow-sm text-xs text-light-on-surface-variant">
-              Thảo Vy đang phản hồi...
-            </div>
-          </div>
-        )}
-        <div ref={bottomRef} />
-      </main>
+            <View style={styles.typingBubble}>
+              <Text style={styles.typingText}>Thảo Vy đang phản hồi...</Text>
+            </View>
+          </View>
+        ) : null}
+      </ScrollView>
 
-      {/* Quick Reply Chips & Message Composer pinned cleanly above bottom nav */}
-      <div className="shrink-0 w-full bg-light-surface border-t border-light-outline-variant/40 px-4 pt-2.5 pb-3 flex flex-col gap-2.5 z-20">
-        <div className="flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar">
-          {[
-            { label: 'Thêm đũa muỗng', payload: 'Cho mình xin thêm đũa muỗng' },
-            { label: 'Đổi địa chỉ giao', payload: 'Đổi địa chỉ giao trên map' },
-            { label: 'Kiểm tra hóa đơn', payload: 'Kiểm tra hóa đơn' },
-          ].map((quick) => (
-            <button
+      {/* Quick Reply Chips & Message Composer */}
+      <View style={styles.composerBar}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.quickRow}
+        >
+          {QUICK_REPLIES.map((quick) => (
+            <Pressable
               key={quick.label}
-              type="button"
-              onClick={() => onSendMessage(quick.payload)}
-              className="rounded-full bg-light-surface-container-low text-light-on-surface px-3 py-1.5 font-body text-[12px] font-medium shrink-0 active:scale-95 transition-transform cursor-pointer whitespace-nowrap"
+              onPress={() => onSendMessage(quick.payload)}
+              style={({ pressed }) => [
+                styles.quickChip,
+                pressed && styles.pressed,
+              ]}
             >
-              {quick.label}
-            </button>
+              <Text style={styles.quickChipText}>{quick.label}</Text>
+            </Pressable>
           ))}
-        </div>
+        </ScrollView>
 
-        <form onSubmit={handleSubmit} className="flex items-center gap-2">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleFilePick}
-            className="hidden"
-          />
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            aria-label="Đính kèm hình ảnh"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-low text-light-on-surface-variant shrink-0 active:scale-95 transition-transform cursor-pointer"
+        <View style={styles.inputRow}>
+          <Pressable
+            onPress={() => setShowPhotoPicker(true)}
+            accessibilityLabel="Đính kèm hình ảnh"
+            style={({ pressed }) => [
+              styles.attachBtn,
+              pressed && styles.pressed,
+            ]}
           >
-            <Icon name="add_photo_alternate" className="text-[20px]" />
-          </button>
-          <input
-            type="text"
+            <Icon
+              name="add_photo_alternate"
+              size={20}
+              color={COLORS.onSurfaceVariant}
+            />
+          </Pressable>
+
+          <TextInput
             value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
+            onChangeText={setInputValue}
+            onSubmitEditing={handleSend}
             placeholder="Nhắn riêng cho CSKH..."
-            className="flex-1 min-w-0 rounded-full border border-light-outline-variant bg-light-surface-container-lowest px-4 py-2.5 font-body text-[14px] text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none"
+            placeholderTextColor={COLORS.onSurfaceVariant}
+            returnKeyType="send"
+            style={styles.composerInput}
           />
-          <button
-            type="submit"
-            aria-label="Gửi tin nhắn"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary text-light-on-primary shrink-0 active:scale-95 transition-transform cursor-pointer"
-          >
-            <Icon name="send" className="text-[18px]" />
-          </button>
-        </form>
-      </div>
 
-      {/* In-frame Mobile Hotline Bottom Sheet */}
-      <AnimatePresence>
-        {showHotlineModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[2px]"
-            role="dialog"
-            aria-modal="true"
-            onClick={() => setShowHotlineModal(false)}
+          <Pressable
+            onPress={handleSend}
+            accessibilityLabel="Gửi tin nhắn"
+            style={({ pressed }) => [styles.sendBtn, pressed && styles.pressed]}
           >
-            <motion.div
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{ type: 'spring', damping: 28, stiffness: 360 }}
-              className="w-full bg-light-surface-container-lowest rounded-t-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl flex flex-col items-center text-center gap-3"
-              onClick={(e) => e.stopPropagation()}
+            <Icon name="send" size={18} color={COLORS.onPrimary} />
+          </Pressable>
+        </View>
+      </View>
+
+      {/* Photo Attachment Picker Bottom Sheet */}
+      <BottomSheet
+        visible={showPhotoPicker}
+        title="Chọn ảnh gửi CSKH"
+        subtitle={`Đính kèm nhanh cho đơn ${order.id}`}
+        onClose={() => setShowPhotoPicker(false)}
+      >
+        <View style={styles.photoSheetBody}>
+          {QUICK_ATTACH_PHOTOS.map((photo) => (
+            <Pressable
+              key={photo.id}
+              onPress={() => {
+                onSendMessage(photo.caption, photo.uri);
+                setShowPhotoPicker(false);
+              }}
+              style={({ pressed }) => [
+                styles.photoItem,
+                pressed && styles.pressedSoft,
+              ]}
             >
-              <div className="w-10 h-1 rounded-full bg-light-outline-variant mb-1" />
-              <div className="w-14 h-14 rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center">
-                <Icon name="support_agent" className="text-3xl" />
-              </div>
-              <div>
-                <h2 className="font-title text-lg font-semibold text-light-on-surface">
-                  Tổng đài Bếp Nhà Mộc
-                </h2>
-                <p className="font-mono text-base font-medium text-light-primary mt-0.5 tabular-nums">
-                  1900 636 882
-                </p>
-              </div>
-              <p className="text-xs text-light-on-surface-variant">
-                Hỗ trợ trực tiếp từ 07:00 – 22:00 hằng ngày cho đơn {order.id}.
-              </p>
-              <div className="grid grid-cols-2 gap-2.5 w-full pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowHotlineModal(false)}
-                  className="rounded-full bg-light-surface-container-low text-light-on-surface py-3 text-sm font-semibold active:scale-95 cursor-pointer"
-                >
-                  Đóng
-                </button>
-                <a
-                  href="tel:1900636882"
-                  onClick={() => setShowHotlineModal(false)}
-                  className="rounded-full bg-light-primary text-light-on-primary py-3 text-sm font-semibold inline-flex items-center justify-center gap-1.5 active:scale-95"
-                >
-                  <Icon name="call" className="text-base" />
-                  <span>Gọi ngay</span>
-                </a>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+              <SafeImage
+                uri={photo.uri}
+                alt={photo.label}
+                style={styles.photoThumb}
+              />
+              <View style={styles.photoInfo}>
+                <Text style={styles.photoLabel}>{photo.label}</Text>
+                <Text numberOfLines={1} style={styles.photoCaption}>
+                  {photo.caption}
+                </Text>
+              </View>
+              <Icon name="send" size={18} color={COLORS.primary} />
+            </Pressable>
+          ))}
+        </View>
+      </BottomSheet>
+
+      {/* Hotline Bottom Sheet */}
+      <BottomSheet
+        visible={showHotlineModal}
+        onClose={() => setShowHotlineModal(false)}
+      >
+        <View style={styles.hotlineBody}>
+          <View style={styles.sheetHandle} />
+          <View style={styles.hotlineIconCircle}>
+            <Icon
+              name="support_agent"
+              size={28}
+              color={COLORS.onPrimaryContainer}
+            />
+          </View>
+          <View style={styles.hotlineHeader}>
+            <Text style={styles.hotlineTitle}>Tổng đài Bếp Nhà Mộc</Text>
+            <Text style={styles.hotlinePhone}>1900 636 882</Text>
+          </View>
+          <Text style={styles.hotlineDesc}>
+            Hỗ trợ trực tiếp từ 07:00 – 22:00 hằng ngày cho đơn {order.id}.
+          </Text>
+          <View style={styles.hotlineBtns}>
+            <Pressable
+              onPress={() => setShowHotlineModal(false)}
+              style={({ pressed }) => [
+                styles.sheetCancelBtn,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.sheetCancelText}>Đóng</Text>
+            </Pressable>
+            <Pressable
+              onPress={handleCallHotline}
+              style={({ pressed }) => [
+                styles.sheetCallBtn,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Icon name="call" size={16} color={COLORS.onPrimary} />
+              <Text style={styles.sheetCallText}>Gọi ngay</Text>
+            </Pressable>
+          </View>
+        </View>
+      </BottomSheet>
+    </View>
   );
 };
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: COLORS.surface,
+    position: 'relative',
+  },
+  header: {
+    backgroundColor: COLORS.surfaceContainerLowest,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.outlineSoft,
+  },
+  agentLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+  },
+  avatarWrap: {
+    position: 'relative',
+  },
+  agentAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: RADII.full,
+  },
+  onlineDot: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 12,
+    height: 12,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.success,
+    borderWidth: 2,
+    borderColor: COLORS.surfaceContainerLowest,
+  },
+  agentMeta: {
+    flex: 1,
+  },
+  agentName: {
+    fontFamily: FONTS.body,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+  },
+  agentStatus: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    color: COLORS.success,
+  },
+  callBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.primaryContainer,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  orderBannerWrap: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+  },
+  orderBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    borderRadius: RADII.lg,
+    backgroundColor: COLORS.surfaceContainerLow,
+    padding: 12,
+  },
+  orderBannerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  orderBannerTextCol: {
+    flex: 1,
+  },
+  orderBannerTitle: {
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+    fontVariant: ['tabular-nums'],
+  },
+  orderBannerSub: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    color: COLORS.onSurfaceVariant,
+  },
+  chatScroll: {
+    flex: 1,
+  },
+  chatContent: {
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 16,
+    gap: 12,
+  },
+  datePill: {
+    alignSelf: 'center',
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.surfaceContainer,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+  datePillText: {
+    fontFamily: FONTS.mono,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.onSurfaceVariant,
+    fontVariant: ['tabular-nums'],
+  },
+  agentMsgRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 8,
+    maxWidth: '86%',
+  },
+  smallAvatar: {
+    width: 28,
+    height: 28,
+    borderRadius: RADII.full,
+  },
+  agentBubble: {
+    flexShrink: 1,
+    borderRadius: RADII.lg,
+    borderBottomLeftRadius: 4,
+    backgroundColor: COLORS.surfaceContainerLowest,
+    padding: 12,
+    gap: 4,
+    ...SHADOWS.sm,
+  },
+  agentBubbleText: {
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    lineHeight: 20,
+    color: COLORS.onSurface,
+  },
+  agentTime: {
+    fontFamily: FONTS.mono,
+    fontSize: 11,
+    color: COLORS.onSurfaceVariant,
+    alignSelf: 'flex-end',
+    fontVariant: ['tabular-nums'],
+  },
+  userMsgRow: {
+    alignSelf: 'flex-end',
+    maxWidth: '85%',
+  },
+  userBubble: {
+    borderRadius: RADII.lg,
+    borderBottomRightRadius: 4,
+    backgroundColor: COLORS.primary,
+    padding: 12,
+    gap: 6,
+    ...SHADOWS.sm,
+  },
+  attachmentImg: {
+    width: 185,
+    height: 125,
+    borderRadius: RADII.md,
+  },
+  userBubbleText: {
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    lineHeight: 20,
+    color: COLORS.onPrimary,
+  },
+  userTime: {
+    fontFamily: FONTS.mono,
+    fontSize: 11,
+    color: 'rgba(255, 255, 255, 0.82)',
+    alignSelf: 'flex-end',
+    fontVariant: ['tabular-nums'],
+  },
+  typingBubble: {
+    borderRadius: RADII.lg,
+    borderBottomLeftRadius: 4,
+    backgroundColor: COLORS.surfaceContainerLowest,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    ...SHADOWS.sm,
+  },
+  typingText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    color: COLORS.onSurfaceVariant,
+  },
+  composerBar: {
+    backgroundColor: COLORS.surface,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.outlineSoft,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 12,
+    gap: 10,
+  },
+  quickRow: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingBottom: 2,
+  },
+  quickChip: {
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.surfaceContainerLow,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  quickChipText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.onSurface,
+  },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  attachBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.surfaceContainerLow,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  composerInput: {
+    flex: 1,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+    borderColor: COLORS.outlineVariant,
+    backgroundColor: COLORS.surfaceContainerLowest,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    color: COLORS.onSurface,
+    outlineStyle: 'none',
+  },
+  sendBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoSheetBody: {
+    padding: 16,
+    gap: 10,
+  },
+  photoItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: RADII.lg,
+    backgroundColor: COLORS.surfaceContainerLowest,
+    padding: 10,
+    ...SHADOWS.sm,
+  },
+  photoThumb: {
+    width: 56,
+    height: 56,
+    borderRadius: RADII.md,
+  },
+  photoInfo: {
+    flex: 1,
+  },
+  photoLabel: {
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+  },
+  photoCaption: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    color: COLORS.onSurfaceVariant,
+    marginTop: 2,
+  },
+  hotlineBody: {
+    backgroundColor: COLORS.surfaceContainerLowest,
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    paddingBottom: 22,
+    alignItems: 'center',
+    gap: 12,
+  },
+  sheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.outlineVariant,
+    alignSelf: 'center',
+  },
+  hotlineIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.primaryContainer,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  hotlineHeader: {
+    alignItems: 'center',
+  },
+  hotlineTitle: {
+    fontFamily: FONTS.body,
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+  },
+  hotlinePhone: {
+    fontFamily: FONTS.mono,
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.primary,
+    marginTop: 2,
+    fontVariant: ['tabular-nums'],
+  },
+  hotlineDesc: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    color: COLORS.onSurfaceVariant,
+    textAlign: 'center',
+  },
+  hotlineBtns: {
+    flexDirection: 'row',
+    gap: 10,
+    width: '100%',
+    paddingTop: 6,
+  },
+  sheetCancelBtn: {
+    flex: 1,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.surfaceContainerLow,
+    paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sheetCancelText: {
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+  },
+  sheetCallBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 6,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.primary,
+    paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sheetCallText: {
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.onPrimary,
+  },
+  pressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.96 }],
+  },
+  pressedSoft: {
+    opacity: 0.82,
+  },
+});

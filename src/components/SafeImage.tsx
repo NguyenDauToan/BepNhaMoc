@@ -1,62 +1,88 @@
 import React, { useState } from 'react';
+import { Image, ImageStyle, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { COLORS, FONTS } from '../theme';
+import { Icon } from './Icon';
 
 interface SafeImageProps {
-  src: string;
+  uri: string;
   alt: string;
-  className?: string;
+  style?: StyleProp<ImageStyle>;
+  fallbackStyle?: StyleProp<ViewStyle>;
   fallbackType?: 'dish' | 'store' | 'avatar';
   fallbackLabel?: string;
 }
 
 export const SafeImage: React.FC<SafeImageProps> = ({
-  src,
+  uri,
   alt,
-  className = '',
+  style,
+  fallbackStyle,
   fallbackType = 'dish',
   fallbackLabel,
 }) => {
   const [failed, setFailed] = useState(false);
 
-  if (failed || !src) {
-    if (fallbackType === 'avatar') {
-      return (
-        <div
-          className={`flex items-center justify-center bg-light-primary-container text-light-on-primary-container font-title font-semibold select-none ${className}`}
-          aria-label={alt}
-        >
-          <svg viewBox="0 0 48 48" className="w-full h-full" aria-hidden="true">
-            <rect width="48" height="48" fill="#AFD472" />
-            <circle cx="24" cy="18" r="8" fill="#496811" />
-            <path d="M10 42 C10 31, 38 31, 38 42" fill="#496811" />
-          </svg>
-        </div>
-      );
-    }
-
+  if (failed || !uri) {
     return (
-      <div
-        className={`flex flex-col items-center justify-center bg-gradient-to-br from-light-surface-container-low to-light-surface-container text-light-primary p-2 text-center ${className}`}
-        aria-label={alt}
+      <View
+        accessibilityLabel={alt}
+        style={[
+          styles.fallback,
+          fallbackType === 'avatar' ? styles.avatarFallback : styles.mediaFallback,
+          style as StyleProp<ViewStyle>,
+          fallbackStyle,
+        ]}
       >
-        <span className="material-symbols-outlined text-2xl opacity-70" aria-hidden="true">
-          {fallbackType === 'store' ? 'storefront' : 'restaurant'}
-        </span>
-        {fallbackLabel && (
-          <span className="text-[11px] font-medium mt-1 line-clamp-1 text-light-on-surface-variant">
+        <Icon
+          name={
+            fallbackType === 'avatar'
+              ? 'person'
+              : fallbackType === 'store'
+                ? 'storefront'
+                : 'restaurant'
+          }
+          filled
+          size={fallbackType === 'avatar' ? 24 : 26}
+          color={COLORS.primary}
+        />
+        {fallbackLabel && fallbackType !== 'avatar' ? (
+          <Text numberOfLines={1} style={styles.fallbackText}>
             {fallbackLabel}
-          </span>
-        )}
-      </div>
+          </Text>
+        ) : null}
+      </View>
     );
   }
 
   return (
-    <img
-      src={src}
-      alt={alt}
-      referrerPolicy="no-referrer"
+    <Image
+      source={{ uri }}
+      accessibilityLabel={alt}
+      resizeMode="cover"
       onError={() => setFailed(true)}
-      className={className}
+      style={style}
     />
   );
 };
+
+const styles = StyleSheet.create({
+  fallback: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    padding: 6,
+  },
+  avatarFallback: {
+    backgroundColor: COLORS.primaryContainer,
+  },
+  mediaFallback: {
+    backgroundColor: COLORS.surfaceContainerLow,
+  },
+  fallbackText: {
+    fontFamily: FONTS.body,
+    fontSize: 10,
+    color: COLORS.onSurfaceVariant,
+    marginTop: 2,
+    textAlign: 'center',
+  },
+});

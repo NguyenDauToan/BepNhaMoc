@@ -1,7 +1,19 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { SAVED_ADDRESSES, SUGGESTED_MAP_SPOTS } from '../data/bepNhaMocData';
-import { DeliveryAddress, ScreenId } from '../types';
+import React, { useMemo, useState } from 'react';
+import {
+  GestureResponderEvent,
+  LayoutChangeEvent,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { Icon } from '../components/Icon';
+import { UrbanMapCanvas } from '../components/UrbanMapCanvas';
+import { SAVED_ADDRESSES, SUGGESTED_MAP_SPOTS } from '../data/bepNhaMocData';
+import { COLORS, FONTS, RADII, SHADOWS } from '../theme';
+import { DeliveryAddress, ScreenId } from '../types';
 
 interface AddressPickerScreenProps {
   currentAddress: DeliveryAddress;
@@ -37,10 +49,11 @@ export const AddressPickerScreen: React.FC<AddressPickerScreenProps> = ({
   onConfirmAddress,
   onNavigate,
 }) => {
-  const [draftAddress, setDraftAddress] = useState<DeliveryAddress>(currentAddress);
+  const [draftAddress, setDraftAddress] =
+    useState<DeliveryAddress>(currentAddress);
   const [searchQuery, setSearchQuery] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const mapRef = useRef<HTMLDivElement | null>(null);
+  const [mapSize, setMapSize] = useState({ width: 390, height: 290 });
 
   const suggestions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -53,16 +66,30 @@ export const AddressPickerScreen: React.FC<AddressPickerScreenProps> = ({
     );
   }, [searchQuery]);
 
-  const handleMapClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!mapRef.current) return;
-    const rect = mapRef.current.getBoundingClientRect();
+  const handleMapLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    if (width > 0 && height > 0) {
+      setMapSize({ width, height });
+    }
+  };
+
+  const handleMapPress = (e: GestureResponderEvent) => {
+    const rawX =
+      typeof e.nativeEvent.locationX === 'number'
+        ? e.nativeEvent.locationX
+        : e.nativeEvent.offsetX ?? mapSize.width / 2;
+    const rawY =
+      typeof e.nativeEvent.locationY === 'number'
+        ? e.nativeEvent.locationY
+        : e.nativeEvent.offsetY ?? mapSize.height / 2;
+
     const xPct = Math.min(
       88,
-      Math.max(12, Math.round(((e.clientX - rect.left) / rect.width) * 100)),
+      Math.max(12, Math.round((rawX / mapSize.width) * 100)),
     );
     const yPct = Math.min(
       82,
-      Math.max(24, Math.round(((e.clientY - rect.top) / rect.height) * 100)),
+      Math.max(24, Math.round((rawY / mapSize.height) * 100)),
     );
 
     const lat = (10.772 + (100 - yPct) * 0.00018).toFixed(4);
@@ -70,6 +97,7 @@ export const AddressPickerScreen: React.FC<AddressPickerScreenProps> = ({
     const idx = Math.abs(xPct + yPct) % MAP_STREETS.length;
     const picked = MAP_STREETS[idx];
 
+    setShowSuggestions(false);
     setDraftAddress((prev) => ({
       ...prev,
       id: `custom-${xPct}-${yPct}`,
@@ -99,242 +127,552 @@ export const AddressPickerScreen: React.FC<AddressPickerScreenProps> = ({
         'Phường Võ Thị Sáu, Quận 3, TP. Hồ Chí Minh • Cách Bếp Võ Văn Tần 850 m',
       driverNote: draftAddress.driverNote,
     });
+    setShowSuggestions(false);
   };
 
   return (
-    <div className="h-full flex flex-col bg-light-surface">
+    <View style={styles.root}>
       {/* Contextual Task Flow Header */}
-      <header className="shrink-0 z-20 bg-light-surface/95 backdrop-blur-md px-4 py-3 flex items-center gap-3 border-b border-light-outline-variant/40">
-        <button
-          type="button"
-          onClick={() => onNavigate('home')}
-          aria-label="Quay lại trang chủ"
-          className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-low text-light-on-surface active:scale-95 transition-transform cursor-pointer"
+      <View style={styles.header}>
+        <Pressable
+          onPress={() => onNavigate('home')}
+          accessibilityLabel="Quay lại trang chủ"
+          style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
         >
-          <Icon name="arrow_back" className="text-[20px]" />
-        </button>
-        <h1 className="font-headline text-[20px] leading-[28px] text-light-on-surface">
-          Chọn địa chỉ giao hàng
-        </h1>
-      </header>
+          <Icon name="arrow_back" size={20} color={COLORS.onSurface} />
+        </Pressable>
+        <Text style={styles.headerTitle}>Chọn địa chỉ giao hàng</Text>
+      </View>
 
       {/* Scrollable Map + Bottom Sheet Content */}
-      <div className="flex-1 overflow-y-auto no-scrollbar flex flex-col">
-        {/* Interactive Google Maps Pin Picker */}
-        <section
-          ref={mapRef}
-          onClick={handleMapClick}
-          aria-label="Chọn điểm ghim trên Google Maps"
-          className="relative w-full h-[290px] shrink-0 bg-light-surface-variant overflow-hidden cursor-crosshair"
-        >
-          <svg
-            viewBox="0 0 390 290"
-            preserveAspectRatio="xMidYMid slice"
-            className="w-full h-full object-cover absolute inset-0"
-            aria-hidden="true"
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Interactive Map Pin Picker */}
+        <View style={styles.mapSection} onLayout={handleMapLayout}>
+          <Pressable
+            onPress={handleMapPress}
+            accessibilityLabel="Chọn điểm ghim trên Google Maps"
+            style={StyleSheet.absoluteFill}
           >
-            <rect width="390" height="290" fill="#EAE6DA" />
-            <rect x="35" y="45" width="85" height="65" rx="8" fill="#D5E5C5" />
-            <rect x="260" y="165" width="95" height="75" rx="8" fill="#D5E5C5" />
-            <path
-              d="M0 90 L390 90 M0 175 L390 175 M0 245 L390 245"
-              stroke="#FFFFFF"
-              strokeWidth="7"
-            />
-            <path d="M125 0 L125 290 M245 0 L245 290" stroke="#FFFFFF" strokeWidth="7" />
-            <path d="M-10 140 L400 195" stroke="#FFF8E1" strokeWidth="11" />
-            <text x="140" y="168" fill="#5C584C" fontSize="9" fontFamily="Fredoka, sans-serif">
-              Đ. Nguyễn Đình Chiểu
-            </text>
-            <text x="252" y="130" fill="#5C584C" fontSize="9" fontFamily="Fredoka, sans-serif">
-              Đ. Pasteur
-            </text>
-          </svg>
+            <UrbanMapCanvas variant="picker" />
+          </Pressable>
 
           {/* Floating Address Search Input */}
-          <div className="relative z-20 p-4" onClick={(e) => e.stopPropagation()}>
-            <div className="relative flex items-center">
-              <Icon
-                name="search"
-                className="text-[18px] text-light-primary absolute left-3.5 pointer-events-none"
-              />
-              <input
-                type="search"
+          <View style={styles.searchOverlay} pointerEvents="box-none">
+            <View style={styles.searchBox}>
+              <Icon name="search" size={18} color={COLORS.primary} />
+              <TextInput
                 value={searchQuery}
                 onFocus={() => setShowSuggestions(true)}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
+                onChangeText={(text) => {
+                  setSearchQuery(text);
                   setShowSuggestions(true);
                 }}
                 placeholder="Nhập tên đường, tòa nhà, hẻm..."
-                className="w-full rounded-full border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-4 py-2.5 font-body text-[14px] text-light-on-surface placeholder:text-light-on-surface-variant shadow-md focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none"
+                placeholderTextColor={COLORS.onSurfaceVariant}
+                returnKeyType="search"
+                style={styles.searchInput}
               />
-            </div>
+              {searchQuery.length > 0 ? (
+                <Pressable
+                  onPress={() => {
+                    setSearchQuery('');
+                    setShowSuggestions(false);
+                  }}
+                  accessibilityLabel="Xóa tìm kiếm"
+                >
+                  <Icon name="close" size={16} color={COLORS.onSurfaceVariant} />
+                </Pressable>
+              ) : null}
+            </View>
 
-            {showSuggestions && suggestions.length > 0 && (
-              <div className="mt-2 rounded-2xl bg-light-surface-container-lowest shadow-lg border border-light-outline-variant/60 overflow-hidden">
-                {suggestions.map((spot) => (
-                  <button
+            {showSuggestions && suggestions.length > 0 ? (
+              <View style={styles.suggestionsCard}>
+                {suggestions.map((spot, idx) => (
+                  <Pressable
                     key={spot.id}
-                    type="button"
-                    onClick={() => handlePickSpot(spot)}
-                    className="w-full px-4 py-2.5 flex items-center gap-2.5 text-left hover:bg-light-surface-container-low transition-colors border-b border-light-outline-variant/30 last:border-b-0 cursor-pointer"
+                    onPress={() => handlePickSpot(spot)}
+                    style={({ pressed }) => [
+                      styles.suggestionRow,
+                      idx < suggestions.length - 1 && styles.suggestionBorder,
+                      pressed && styles.suggestionPressed,
+                    ]}
                   >
-                    <Icon name={spot.icon} className="text-lg text-light-primary shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-light-on-surface truncate">
+                    <Icon name={spot.icon} size={18} color={COLORS.primary} />
+                    <View style={styles.suggestionTextCol}>
+                      <Text numberOfLines={1} style={styles.suggestionTitle}>
                         {spot.label}
-                      </p>
-                      <p className="text-xs text-light-on-surface-variant truncate">
+                      </Text>
+                      <Text numberOfLines={1} style={styles.suggestionSub}>
                         {spot.shortAddress}
-                      </p>
-                    </div>
-                  </button>
+                      </Text>
+                    </View>
+                  </Pressable>
                 ))}
-              </div>
-            )}
-          </div>
+              </View>
+            ) : null}
+          </View>
 
           {/* Interactive Pin Marker */}
-          <div
-            style={{
-              left: `${draftAddress.mapPercent.x}%`,
-              top: `${draftAddress.mapPercent.y}%`,
-            }}
-            className="absolute -translate-x-1/2 -translate-y-full z-10 flex flex-col items-center pointer-events-none transition-all duration-200"
+          <View
+            pointerEvents="none"
+            style={[
+              styles.pinAnchor,
+              {
+                left: `${draftAddress.mapPercent.x}%`,
+                top: `${draftAddress.mapPercent.y}%`,
+              },
+            ]}
           >
-            <span className="rounded-full bg-light-inverse-surface text-light-inverse-on-surface px-3 py-1 font-body text-[12px] font-medium shadow-md mb-1 whitespace-nowrap">
-              Ghim vị trí giao
-            </span>
-            <Icon
-              name="location_on"
-              filled
-              className="text-[36px] text-light-primary drop-shadow"
-            />
-            <span className="w-3 h-1.5 rounded-full bg-light-on-surface/30 -mt-1" />
-          </div>
+            <View style={styles.pinLabelPill}>
+              <Text style={styles.pinLabelText}>Ghim vị trí giao</Text>
+            </View>
+            <Icon name="location_on" size={36} color={COLORS.primary} filled />
+            <View style={styles.pinShadowDot} />
+          </View>
 
-          <div className="absolute bottom-5 left-4 z-10 rounded-lg bg-light-surface-container-lowest/90 px-2 py-0.5 shadow-sm pointer-events-none">
-            <span className="font-body text-[12px] font-medium text-light-on-surface-variant">
-              Google Maps • Chạm để ghim
-            </span>
-          </div>
+          {/* Map Badge */}
+          <View pointerEvents="none" style={styles.mapBadge}>
+            <Text style={styles.mapBadgeText}>Google Maps • Chạm để ghim</Text>
+          </View>
 
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleUseGps();
-            }}
-            aria-label="Lấy vị trí GPS hiện tại"
-            className="absolute bottom-5 right-4 z-10 inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest text-light-on-surface shadow-md active:scale-95 cursor-pointer"
+          {/* GPS Recenter Button */}
+          <Pressable
+            onPress={handleUseGps}
+            accessibilityLabel="Lấy vị trí GPS hiện tại"
+            style={({ pressed }) => [styles.gpsBtn, pressed && styles.pressed]}
           >
-            <Icon name="my_location" className="text-[18px] text-light-primary" />
-          </button>
-        </section>
+            <Icon name="my_location" size={18} color={COLORS.primary} />
+          </Pressable>
+        </View>
 
         {/* Bottom Sheet Details */}
-        <main className="flex flex-col gap-4 px-4 pt-3.5 pb-6 -mt-4 rounded-t-3xl bg-light-surface relative z-10 flex-1">
-          <div className="w-10 h-1 rounded-full bg-light-outline-variant mx-auto" />
+        <View style={styles.sheetBody}>
+          <View style={styles.sheetHandle} />
 
           {/* Selected Coordinates & Address Card */}
-          <section className="rounded-2xl bg-light-surface-container-lowest p-4 shadow-sm flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-body text-[12px] font-medium text-light-primary">
-                Vị trí đã ghim
-              </span>
-              <span className="font-mono text-[12px] font-medium text-light-on-surface-variant tabular-nums">
-                {draftAddress.coords}
-              </span>
-            </div>
-            <h2 className="font-body text-[18px] leading-[24px] font-semibold text-light-on-surface">
-              {draftAddress.label}
-            </h2>
-            <p className="font-body text-[12px] text-light-on-surface-variant">
-              {draftAddress.fullAddress}
-            </p>
-          </section>
+          <View style={styles.addressCard}>
+            <View style={styles.addressMetaRow}>
+              <Text style={styles.pinnedLabel}>Vị trí đã ghim</Text>
+              <Text style={styles.coordsText}>{draftAddress.coords}</Text>
+            </View>
+            <Text style={styles.addressHeadline}>{draftAddress.label}</Text>
+            <Text style={styles.addressFull}>{draftAddress.fullAddress}</Text>
+          </View>
 
           {/* Delivery Note Field */}
-          <label className="flex flex-col gap-1.5 w-full">
-            <span className="font-body text-[12px] font-medium text-light-on-surface">
-              Ghi chú cho tài xế
-            </span>
-            <input
-              type="text"
+          <View style={styles.noteField}>
+            <Text style={styles.fieldLabel}>Ghi chú cho tài xế</Text>
+            <TextInput
               value={draftAddress.driverNote}
-              onChange={(e) =>
-                setDraftAddress((prev) => ({ ...prev, driverNote: e.target.value }))
+              onChangeText={(text) =>
+                setDraftAddress((prev) => ({ ...prev, driverNote: text }))
               }
               placeholder="Số tầng, mã cổng hoặc lời nhắn..."
-              className="w-full rounded-xl border border-light-outline-variant bg-light-surface-container-lowest px-4 py-2.5 font-body text-[14px] text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none"
+              placeholderTextColor={COLORS.onSurfaceVariant}
+              style={styles.noteInput}
             />
-          </label>
+          </View>
 
           {/* Saved Addresses */}
-          <section className="flex flex-col gap-2">
-            <h2 className="font-body text-[16px] font-semibold text-light-on-surface">
-              Địa chỉ đã lưu
-            </h2>
-            <div className="grid grid-cols-1 gap-2">
+          <View style={styles.savedSection}>
+            <Text style={styles.savedTitle}>Địa chỉ đã lưu</Text>
+            <View style={styles.savedList}>
               {SAVED_ADDRESSES.map((saved) => {
                 const isSelected = draftAddress.id === saved.id;
+                const isWork = saved.icon === 'work';
                 return (
-                  <button
+                  <Pressable
                     key={saved.id}
-                    type="button"
-                    onClick={() => handlePickSpot(saved)}
-                    className={`w-full rounded-2xl p-3.5 flex items-center gap-3 text-left transition-colors duration-120 active:scale-[0.99] cursor-pointer ${
-                      isSelected
-                        ? 'bg-light-surface-container border border-light-primary/40'
-                        : 'bg-light-surface-container-low hover:bg-light-surface-container'
-                    }`}
+                    onPress={() => handlePickSpot(saved)}
+                    style={({ pressed }) => [
+                      styles.savedCard,
+                      isSelected && styles.savedCardSelected,
+                      pressed && styles.pressedSoft,
+                    ]}
                   >
-                    <span
-                      className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
-                        saved.icon === 'work'
-                          ? 'bg-light-primary-container text-light-on-primary-container'
-                          : 'bg-light-secondary-container text-light-on-secondary-container'
-                      }`}
+                    <View
+                      style={[
+                        styles.savedIconCircle,
+                        {
+                          backgroundColor: isWork
+                            ? COLORS.primaryContainer
+                            : COLORS.secondaryContainer,
+                        },
+                      ]}
                     >
-                      <Icon name={saved.icon} className="text-[18px]" />
-                    </span>
-                    <div className="flex flex-col min-w-0 flex-1">
-                      <span className="font-body text-[16px] font-semibold text-light-on-surface">
+                      <Icon
+                        name={saved.icon}
+                        size={18}
+                        color={
+                          isWork
+                            ? COLORS.onPrimaryContainer
+                            : COLORS.onSecondaryContainer
+                        }
+                      />
+                    </View>
+                    <View style={styles.savedInfo}>
+                      <Text numberOfLines={1} style={styles.savedLabel}>
                         {saved.label}
-                      </span>
-                      <span className="font-body text-[12px] text-light-on-surface-variant truncate">
+                      </Text>
+                      <Text numberOfLines={1} style={styles.savedSub}>
                         {saved.shortAddress}
-                      </span>
-                    </div>
-                    {isSelected && (
+                      </Text>
+                    </View>
+                    {isSelected ? (
                       <Icon
                         name="check_circle"
+                        size={20}
+                        color={COLORS.primary}
                         filled
-                        className="text-xl text-light-primary shrink-0"
                       />
-                    )}
-                  </button>
+                    ) : null}
+                  </Pressable>
                 );
               })}
-            </div>
-          </section>
-        </main>
-      </div>
+            </View>
+          </View>
+        </View>
+      </ScrollView>
 
       {/* Sticky Confirm Action Bar */}
-      <div className="shrink-0 w-full bg-light-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-light-outline-variant/40 z-20">
-        <button
-          type="button"
-          onClick={() => {
+      <View style={styles.footer}>
+        <Pressable
+          onPress={() => {
             onConfirmAddress(draftAddress);
             onNavigate('home');
           }}
-          className="w-full inline-flex items-center justify-center rounded-full bg-light-primary text-light-on-primary px-6 py-3.5 font-body text-[14px] font-semibold shadow-md transition-transform duration-120 active:scale-[0.98] cursor-pointer"
+          style={({ pressed }) => [styles.confirmBtn, pressed && styles.pressed]}
         >
-          Xác nhận vị trí này
-        </button>
-      </div>
-    </div>
+          <Text style={styles.confirmBtnText}>Xác nhận vị trí này</Text>
+        </Pressable>
+      </View>
+    </View>
   );
 };
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: COLORS.surface,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: COLORS.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.outlineSoft,
+    zIndex: 10,
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.surfaceContainerLow,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    fontFamily: FONTS.headline,
+    fontSize: 20,
+    lineHeight: 28,
+    color: COLORS.onSurface,
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+  },
+  mapSection: {
+    width: '100%',
+    height: 290,
+    position: 'relative',
+    overflow: 'hidden',
+    backgroundColor: COLORS.surfaceVariant,
+  },
+  searchOverlay: {
+    position: 'relative',
+    zIndex: 20,
+    padding: 16,
+  },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.surfaceContainerLowest,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+    borderColor: COLORS.outlineVariant,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    ...SHADOWS.md,
+  },
+  searchInput: {
+    flex: 1,
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    color: COLORS.onSurface,
+    padding: 0,
+    outlineStyle: 'none',
+  },
+  suggestionsCard: {
+    marginTop: 8,
+    borderRadius: RADII.lg,
+    backgroundColor: COLORS.surfaceContainerLowest,
+    borderWidth: 1,
+    borderColor: COLORS.outlineSoft,
+    overflow: 'hidden',
+    ...SHADOWS.lg,
+  },
+  suggestionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  suggestionBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.outlineSoft,
+  },
+  suggestionPressed: {
+    backgroundColor: COLORS.surfaceContainerLow,
+  },
+  suggestionTextCol: {
+    flex: 1,
+  },
+  suggestionTitle: {
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+  },
+  suggestionSub: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    color: COLORS.onSurfaceVariant,
+  },
+  pinAnchor: {
+    position: 'absolute',
+    width: 136,
+    marginLeft: -68,
+    marginTop: -64,
+    alignItems: 'center',
+    zIndex: 10,
+  },
+  pinLabelPill: {
+    backgroundColor: COLORS.inverseSurface,
+    borderRadius: RADII.full,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    marginBottom: 2,
+    ...SHADOWS.md,
+  },
+  pinLabelText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.inverseOnSurface,
+  },
+  pinShadowDot: {
+    width: 12,
+    height: 5,
+    borderRadius: RADII.full,
+    backgroundColor: 'rgba(33, 27, 0, 0.28)',
+    marginTop: -4,
+  },
+  mapBadge: {
+    position: 'absolute',
+    left: 16,
+    bottom: 22,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    borderRadius: RADII.sm,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    zIndex: 10,
+    ...SHADOWS.sm,
+  },
+  mapBadgeText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.onSurfaceVariant,
+  },
+  gpsBtn: {
+    position: 'absolute',
+    right: 16,
+    bottom: 20,
+    width: 40,
+    height: 40,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.surfaceContainerLowest,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+    ...SHADOWS.md,
+  },
+  sheetBody: {
+    flex: 1,
+    marginTop: -16,
+    borderTopLeftRadius: RADII.xxl,
+    borderTopRightRadius: RADII.xxl,
+    backgroundColor: COLORS.surface,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 24,
+    gap: 16,
+  },
+  sheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.outlineVariant,
+    alignSelf: 'center',
+  },
+  addressCard: {
+    borderRadius: RADII.lg,
+    backgroundColor: COLORS.surfaceContainerLowest,
+    padding: 16,
+    gap: 6,
+    ...SHADOWS.sm,
+  },
+  addressMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  pinnedLabel: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.primary,
+  },
+  coordsText: {
+    fontFamily: FONTS.mono,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.onSurfaceVariant,
+    fontVariant: ['tabular-nums'],
+  },
+  addressHeadline: {
+    fontFamily: FONTS.body,
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+  },
+  addressFull: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    lineHeight: 18,
+    color: COLORS.onSurfaceVariant,
+  },
+  noteField: {
+    gap: 6,
+  },
+  fieldLabel: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.onSurface,
+  },
+  noteInput: {
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    borderColor: COLORS.outlineVariant,
+    backgroundColor: COLORS.surfaceContainerLowest,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    color: COLORS.onSurface,
+    outlineStyle: 'none',
+  },
+  savedSection: {
+    gap: 8,
+  },
+  savedTitle: {
+    fontFamily: FONTS.body,
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+  },
+  savedList: {
+    gap: 8,
+  },
+  savedCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: RADII.lg,
+    backgroundColor: COLORS.surfaceContainerLow,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  savedCardSelected: {
+    backgroundColor: COLORS.surfaceContainer,
+    borderColor: 'rgba(73, 104, 17, 0.42)',
+  },
+  savedIconCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  savedInfo: {
+    flex: 1,
+  },
+  savedLabel: {
+    fontFamily: FONTS.body,
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+  },
+  savedSub: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    color: COLORS.onSurfaceVariant,
+    marginTop: 1,
+  },
+  footer: {
+    backgroundColor: COLORS.surface,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 14,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.outlineSoft,
+  },
+  confirmBtn: {
+    width: '100%',
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.primary,
+    paddingVertical: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SHADOWS.md,
+  },
+  confirmBtnText: {
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.onPrimary,
+  },
+  pressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.97 }],
+  },
+  pressedSoft: {
+    opacity: 0.9,
+  },
+});

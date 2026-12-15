@@ -1,13 +1,20 @@
 import React, { useState } from 'react';
-import { formatVND } from '../data/bepNhaMocData';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { DISHES, formatVND } from '../data/bepNhaMocData';
+import { COLORS, FONTS, RADII, SHADOWS } from '../theme';
 import { DeliveryAddress, Dish, DishCategory, ScreenId, StoreBranch } from '../types';
 import { Icon } from '../components/Icon';
 import { SafeImage } from '../components/SafeImage';
 
 interface HomeScreenProps {
   deliveryAddress: DeliveryAddress;
-  dishes: Dish[];
-  stores: StoreBranch[];
   selectedStore: StoreBranch;
   cartCount: number;
   cartTotal: number;
@@ -26,7 +33,6 @@ const CATEGORIES: Array<{ id: DishCategory; label: string }> = [
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   deliveryAddress,
-  dishes, stores,
   selectedStore,
   cartCount,
   cartTotal,
@@ -49,295 +55,761 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     return catMatch && textMatch;
   };
 
-  const featuredDish = dishes.find((d) => d.featured);
+  const featuredDish = DISHES.find((d) => d.featured);
   const showFeatured = featuredDish && matchesFilter(featuredDish);
-  const dailyMenuDishes = dishes.filter((d) => !d.featured && matchesFilter(d));
+  const dailyMenuDishes = DISHES.filter((d) => !d.featured && matchesFilter(d));
   const noResults = !showFeatured && dailyMenuDishes.length === 0;
 
   return (
-    <div className="relative h-full flex flex-col bg-light-surface">
-      {/* Sticky Mobile Top Header: Delivery Address + Cart + Search */}
-      <header className="shrink-0 z-20 bg-light-surface/95 backdrop-blur-md px-4 pt-4 pb-3 flex flex-col gap-3 border-b border-light-outline-variant/40">
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => onNavigate('address-picker')}
-            className="flex items-center gap-2 min-w-0 flex-1 rounded-full bg-light-surface-container-low px-3 py-2 transition-colors duration-120 active:scale-[0.99] hover:bg-light-surface-container text-left cursor-pointer"
+    <View style={styles.screen}>
+      {/* Top Header: Delivery Address + Cart + Search */}
+      <View style={styles.header}>
+        <View style={styles.headerTopRow}>
+          <Pressable
+            onPress={() => onNavigate('address-picker')}
+            style={({ pressed }) => [
+              styles.addressPill,
+              pressed && styles.pressed,
+            ]}
           >
-            <Icon name="location_on" filled className="text-[18px] text-light-primary shrink-0" />
-            <div className="flex flex-col min-w-0 flex-1">
-              <span className="font-body text-[12px] leading-none text-light-on-surface-variant font-medium">
-                Giao đến (Google Maps)
-              </span>
-              <span className="font-body text-[14px] leading-[20px] font-semibold text-light-on-surface truncate">
+            <Icon name="location_on" filled size={18} color={COLORS.primary} />
+            <View style={styles.addressTextCol}>
+              <Text style={styles.addressLabel}>Giao đến (Google Maps)</Text>
+              <Text numberOfLines={1} style={styles.addressValue}>
                 {deliveryAddress.shortAddress}
-              </span>
-            </div>
-            <Icon
-              name="expand_more"
-              className="text-[16px] text-light-on-surface-variant shrink-0"
-            />
-          </button>
+              </Text>
+            </View>
+            <Icon name="expand_more" size={16} color={COLORS.onSurfaceVariant} />
+          </Pressable>
 
-          <button
-            type="button"
-            onClick={onOpenCart}
-            aria-label={`Giỏ hàng hiện có ${cartCount} món`}
-            className="relative inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-container-lowest text-light-on-surface shadow-sm shrink-0 transition-transform duration-120 active:scale-95 cursor-pointer"
+          <Pressable
+            onPress={onOpenCart}
+            accessibilityLabel={`Giỏ hàng hiện có ${cartCount} món`}
+            style={({ pressed }) => [styles.cartBtn, pressed && styles.pressed]}
           >
-            <Icon name="shopping_bag" className="text-[20px]" />
-            <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-[12px] font-medium flex items-center justify-center tabular-nums">
-              {cartCount}
-            </span>
-          </button>
-        </div>
+            <Icon name="shopping_bag" size={20} color={COLORS.onSurface} />
+            <View style={styles.cartBadge}>
+              <Text style={styles.cartBadgeText}>{cartCount}</Text>
+            </View>
+          </Pressable>
+        </View>
 
-        <label className="flex flex-col w-full">
-          <span className="sr-only">Tìm món ăn tại Bếp Nhà Mộc</span>
-          <div className="relative flex items-center">
-            <Icon
-              name="search"
-              className="text-[18px] text-light-primary absolute left-3.5 pointer-events-none"
-            />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm cơm tấm, bún thịt nướng, trà tắc..."
-              className="w-full rounded-full border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-9 py-2.5 font-body text-[14px] text-light-on-surface placeholder:text-light-on-surface-variant shadow-sm focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Xóa tìm kiếm"
-                className="absolute right-3 text-light-on-surface-variant hover:text-light-on-surface cursor-pointer"
-              >
-                <Icon name="close" className="text-[18px]" />
-              </button>
-            )}
-          </div>
-        </label>
-      </header>
+        <View style={styles.searchBar}>
+          <Icon name="search" size={18} color={COLORS.primary} />
+          <TextInput
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Tìm cơm tấm, bún thịt nướng, trà tắc..."
+            placeholderTextColor={COLORS.onSurfaceVariant}
+            returnKeyType="search"
+            style={styles.searchInput}
+          />
+          {searchQuery ? (
+            <Pressable
+              onPress={() => setSearchQuery('')}
+              accessibilityLabel="Xóa tìm kiếm"
+              style={styles.clearSearchBtn}
+            >
+              <Icon name="close" size={18} color={COLORS.onSurfaceVariant} />
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
 
-      {/* Scrollable Mobile Content */}
-      <main
-        className={`flex-1 overflow-y-auto no-scrollbar flex flex-col gap-5 px-4 pt-4 ${
-          cartCount > 0 ? 'pb-24' : 'pb-6'
-        }`}
+      {/* Scrollable Menu Body */}
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.main,
+          cartCount > 0 ? { paddingBottom: 88 } : { paddingBottom: 24 },
+        ]}
       >
         {/* Nearest Kitchen Banner */}
-        <section className="rounded-2xl bg-light-primary-container/60 p-3.5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
-              <Icon name="storefront" className="text-[20px]" />
-            </div>
-            <div className="flex flex-col min-w-0">
-              <span className="font-body text-[14px] font-semibold text-light-on-primary-container truncate">
+        <View style={styles.kitchenBanner}>
+          <View style={styles.kitchenLeft}>
+            <View style={styles.kitchenIconCircle}>
+              <Icon name="storefront" size={20} color={COLORS.onPrimary} />
+            </View>
+            <View style={styles.kitchenTextCol}>
+              <Text numberOfLines={1} style={styles.kitchenTitle}>
                 {selectedStore.shortName} gần bạn
-              </span>
-              <span className="font-body text-[12px] text-light-on-surface-variant tabular-nums">
-                Cách {selectedStore.distanceLabel} • Giao dự kiến {selectedStore.etaRangeLabel}
-              </span>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('store-map')}
-            className="rounded-full bg-light-surface-container-lowest text-light-primary px-3 py-1.5 font-body text-[12px] font-semibold shrink-0 shadow-sm active:scale-95 transition-transform cursor-pointer whitespace-nowrap"
+              </Text>
+              <Text numberOfLines={1} style={styles.kitchenSub}>
+                Cách {selectedStore.distanceLabel} • Giao dự kiến{' '}
+                {selectedStore.etaRangeLabel}
+              </Text>
+            </View>
+          </View>
+          <Pressable
+            onPress={() => onNavigate('store-map')}
+            style={({ pressed }) => [
+              styles.changeKitchenBtn,
+              pressed && styles.pressed,
+            ]}
           >
-            Đổi bếp
-          </button>
-        </section>
+            <Text style={styles.changeKitchenText}>Đổi bếp</Text>
+          </Pressable>
+        </View>
 
         {/* Category Chips */}
-        <section
-          aria-label="Danh mục món ăn"
-          className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar"
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsRow}
         >
           {CATEGORIES.map((cat) => {
             const active = selectedCategory === cat.id;
             return (
-              <button
+              <Pressable
                 key={cat.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setSelectedCategory(cat.id)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 font-body text-[12px] font-medium shrink-0 transition-colors duration-120 active:scale-95 cursor-pointer whitespace-nowrap min-h-[40px] ${
-                  active
-                    ? 'bg-light-primary-container text-light-on-primary-container font-semibold'
-                    : 'bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container'
-                }`}
+                onPress={() => setSelectedCategory(cat.id)}
+                accessibilityState={{ selected: active }}
+                style={({ pressed }) => [
+                  styles.chip,
+                  active && styles.chipActive,
+                  pressed && styles.pressed,
+                ]}
               >
-                {cat.label}
-              </button>
+                <Text
+                  style={[styles.chipText, active && styles.chipTextActive]}
+                >
+                  {cat.label}
+                </Text>
+              </Pressable>
             );
           })}
-        </section>
+        </ScrollView>
 
         {noResults ? (
-          <section className="rounded-2xl bg-light-surface-container-lowest p-7 text-center shadow-sm flex flex-col items-center gap-3">
-            <Icon name="search_off" className="text-4xl text-light-outline" />
-            <h2 className="font-title text-base font-semibold text-light-on-surface">
-              Không tìm thấy món phù hợp
-            </h2>
-            <p className="text-xs text-light-on-surface-variant">
+          <View style={styles.emptyCard}>
+            <Icon name="search_off" size={38} color={COLORS.outline} />
+            <Text style={styles.emptyTitle}>Không tìm thấy món phù hợp</Text>
+            <Text style={styles.emptySub}>
               Thử tìm từ khóa khác hoặc xem lại toàn bộ thực đơn của Bếp Nhà Mộc.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
+            </Text>
+            <Pressable
+              onPress={() => {
                 setSelectedCategory('all');
                 setSearchQuery('');
               }}
-              className="rounded-full bg-light-primary text-light-on-primary px-5 py-2.5 text-xs font-semibold active:scale-95 cursor-pointer"
+              style={styles.resetBtn}
             >
-              Xem tất cả món
-            </button>
-          </section>
+              <Text style={styles.resetBtnText}>Xem tất cả món</Text>
+            </Pressable>
+          </View>
         ) : (
           <>
             {/* Hero Featured Dish */}
-            {showFeatured && featuredDish && (
-              <section className="flex flex-col gap-3">
-                <div className="flex items-baseline justify-between">
-                  <h1 className="font-headline text-[24px] leading-[32px] text-light-on-surface">
-                    Món ngon bán chạy
-                  </h1>
-                  <span className="font-body text-[12px] font-medium text-light-primary">
-                    Nấu mới mỗi giờ
-                  </span>
-                </div>
+            {showFeatured && featuredDish ? (
+              <View style={styles.section}>
+                <View style={styles.sectionHeaderRow}>
+                  <Text style={styles.sectionHeadlineLg}>Món ngon bán chạy</Text>
+                  <Text style={styles.sectionKicker}>Nấu mới mỗi giờ</Text>
+                </View>
 
-                <article
-                  onClick={() => onSelectDish(featuredDish)}
-                  className="w-full rounded-2xl bg-light-surface-container-lowest shadow-sm overflow-hidden flex flex-col cursor-pointer active:scale-[0.99] transition-transform"
+                <Pressable
+                  onPress={() => onSelectDish(featuredDish)}
+                  style={({ pressed }) => [
+                    styles.featuredCard,
+                    pressed && styles.cardPressed,
+                  ]}
                 >
-                  <div className="relative w-full h-44 shrink-0">
+                  <View style={styles.featuredImgWrap}>
                     <SafeImage
-                      src={featuredDish.image}
+                      uri={featuredDish.image}
                       alt={featuredDish.name}
-                      className="w-full h-full object-cover"
+                      style={styles.featuredImg}
                       fallbackLabel={featuredDish.name}
                     />
-                    {featuredDish.badge && (
-                      <span className="absolute top-3 left-3 rounded-full bg-light-tertiary text-light-on-tertiary px-3 py-1 font-body text-[12px] font-medium shadow-sm">
-                        {featuredDish.badge}
-                      </span>
-                    )}
-                  </div>
-                  <div className="p-4 flex flex-col gap-2">
-                    <header className="flex items-start justify-between gap-2">
-                      <div className="flex flex-col gap-0.5">
-                        <h2 className="font-body text-[18px] leading-[24px] font-semibold text-light-on-surface">
+                    {featuredDish.badge ? (
+                      <View style={styles.featuredBadge}>
+                        <Text style={styles.featuredBadgeText}>
+                          {featuredDish.badge}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+
+                  <View style={styles.featuredBody}>
+                    <View style={styles.featuredTitleRow}>
+                      <View style={styles.featuredTitleLeft}>
+                        <Text style={styles.featuredTitle}>
                           {featuredDish.name}
-                        </h2>
-                        <p className="font-body text-[12px] text-light-on-surface-variant">
+                        </Text>
+                        <Text style={styles.featuredDesc}>
                           {featuredDish.shortDesc}
-                        </p>
-                      </div>
-                      <span className="inline-flex items-center gap-0.5 rounded-full bg-light-surface-container-low px-2 py-0.5 font-body text-[12px] font-medium text-light-on-surface shrink-0 tabular-nums">
-                        <Icon name="star" filled className="text-[14px] text-warning" />
-                        {featuredDish.rating}
-                      </span>
-                    </header>
-                    <footer className="flex items-center justify-between pt-1">
-                      <span className="font-mono text-[16px] text-light-primary font-semibold tabular-nums">
+                        </Text>
+                      </View>
+                      <View style={styles.ratingPill}>
+                        <Icon
+                          name="star"
+                          filled
+                          size={14}
+                          color={COLORS.warning}
+                        />
+                        <Text style={styles.ratingText}>
+                          {featuredDish.rating}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.featuredFooter}>
+                      <Text style={styles.featuredPrice}>
                         {formatVND(featuredDish.price)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
+                      </Text>
+                      <Pressable
+                        onPress={(e) => {
+                          e.stopPropagation?.();
                           onQuickAdd(featuredDish);
                         }}
-                        className="inline-flex items-center gap-1 rounded-full bg-light-primary text-light-on-primary px-4 py-2 font-body text-[12px] font-semibold transition-transform duration-120 active:scale-95 cursor-pointer"
+                        style={({ pressed }) => [
+                          styles.addFeaturedBtn,
+                          pressed && styles.pressed,
+                        ]}
                       >
-                        <Icon name="add" className="text-[16px]" />
-                        <span>Thêm món</span>
-                      </button>
-                    </footer>
-                  </div>
-                </article>
-              </section>
-            )}
+                        <Icon name="add" size={16} color={COLORS.onPrimary} />
+                        <Text style={styles.addFeaturedText}>Thêm món</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                </Pressable>
+              </View>
+            ) : null}
 
             {/* Daily Menu List */}
-            {dailyMenuDishes.length > 0 && (
-              <section className="flex flex-col gap-3">
-                <h2 className="font-headline text-[20px] leading-[28px] text-light-on-surface">
-                  Thực đơn hôm nay
-                </h2>
+            {dailyMenuDishes.length > 0 ? (
+              <View style={styles.section}>
+                <Text style={styles.sectionHeadlineMd}>Thực đơn hôm nay</Text>
 
-                <div className="grid grid-cols-1 gap-3">
+                <View style={styles.menuList}>
                   {dailyMenuDishes.map((dish) => (
-                    <article
+                    <Pressable
                       key={dish.id}
-                      onClick={() => onSelectDish(dish)}
-                      className="rounded-2xl bg-light-surface-container-lowest p-3 shadow-sm flex items-center gap-3 cursor-pointer active:scale-[0.99] transition-transform"
+                      onPress={() => onSelectDish(dish)}
+                      style={({ pressed }) => [
+                        styles.dishCard,
+                        pressed && styles.cardPressed,
+                      ]}
                     >
                       <SafeImage
-                        src={dish.image}
+                        uri={dish.image}
                         alt={dish.name}
-                        className="w-20 h-20 rounded-xl object-cover shrink-0"
+                        style={styles.dishThumb}
                         fallbackLabel={dish.name}
                       />
-                      <div className="flex flex-col justify-between flex-1 min-w-0 gap-1">
-                        <div>
-                          <h3 className="font-body text-[16px] leading-[22px] font-semibold text-light-on-surface truncate">
+                      <View style={styles.dishContent}>
+                        <View>
+                          <Text numberOfLines={1} style={styles.dishTitle}>
                             {dish.name}
-                          </h3>
-                          <p className="font-body text-[12px] leading-[16px] text-light-on-surface-variant line-clamp-2">
+                          </Text>
+                          <Text numberOfLines={2} style={styles.dishDesc}>
                             {dish.shortDesc}
-                          </p>
-                        </div>
-                        <div className="flex items-center justify-between pt-1">
-                          <span className="font-mono text-[12px] font-medium text-light-primary tabular-nums">
+                          </Text>
+                        </View>
+                        <View style={styles.dishFooter}>
+                          <Text style={styles.dishPrice}>
                             {formatVND(dish.price)}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
+                          </Text>
+                          <Pressable
+                            onPress={(e) => {
+                              e.stopPropagation?.();
                               onQuickAdd(dish);
                             }}
-                            className="inline-flex items-center gap-1 rounded-full bg-light-primary-container text-light-on-primary-container px-3 py-1 font-body text-[12px] font-semibold active:scale-95 transition-transform cursor-pointer"
+                            style={({ pressed }) => [
+                              styles.quickAddBtn,
+                              pressed && styles.pressed,
+                            ]}
                           >
-                            <Icon name="add" className="text-[14px]" />
-                            <span>Thêm</span>
-                          </button>
-                        </div>
-                      </div>
-                    </article>
+                            <Icon
+                              name="add"
+                              size={14}
+                              color={COLORS.onPrimaryContainer}
+                            />
+                            <Text style={styles.quickAddText}>Thêm</Text>
+                          </Pressable>
+                        </View>
+                      </View>
+                    </Pressable>
                   ))}
-                </div>
-              </section>
-            )}
+                </View>
+              </View>
+            ) : null}
           </>
         )}
-      </main>
+      </ScrollView>
 
-      {/* Floating Cart Bar pinned right above Bottom Nav inside mobile frame */}
-      {cartCount > 0 && (
-        <div className="absolute bottom-3 left-0 right-0 px-4 z-20 pointer-events-none">
-          <button
-            type="button"
-            onClick={onOpenCart}
-            className="pointer-events-auto w-full rounded-full bg-light-primary text-light-on-primary px-5 py-3 shadow-lg flex items-center justify-between gap-3 transition-transform duration-120 active:scale-[0.98] cursor-pointer"
+      {/* Floating Cart Bar */}
+      {cartCount > 0 ? (
+        <View pointerEvents="box-none" style={styles.floatingCartWrap}>
+          <Pressable
+            onPress={onOpenCart}
+            style={({ pressed }) => [
+              styles.floatingCartBar,
+              pressed && styles.pressed,
+            ]}
           >
-            <div className="flex items-center gap-2">
-              <Icon name="shopping_cart" className="text-[18px]" />
-              <span className="font-body text-[14px] font-semibold tabular-nums">
+            <View style={styles.floatingCartLeft}>
+              <Icon name="shopping_cart" size={18} color={COLORS.onPrimary} />
+              <Text style={styles.floatingCartText}>
                 {cartCount} món • {formatVND(cartTotal)}
-              </span>
-            </div>
-            <span className="font-body text-[14px] font-semibold flex items-center gap-1 whitespace-nowrap">
-              Đặt giao ngay
-              <Icon name="arrow_forward" className="text-[16px]" />
-            </span>
-          </button>
-        </div>
-      )}
-    </div>
+              </Text>
+            </View>
+            <View style={styles.floatingCartRight}>
+              <Text style={styles.floatingCartText}>Đặt giao ngay</Text>
+              <Icon name="arrow_forward" size={16} color={COLORS.onPrimary} />
+            </View>
+          </Pressable>
+        </View>
+      ) : null}
+    </View>
   );
 };
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: COLORS.surface,
+  },
+  header: {
+    backgroundColor: COLORS.surface,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 12,
+    gap: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.outlineSoft,
+  },
+  headerTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  addressPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.surfaceContainerLow,
+    borderRadius: RADII.full,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  addressTextCol: {
+    flex: 1,
+  },
+  addressLabel: {
+    fontFamily: FONTS.body,
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '500',
+    color: COLORS.onSurfaceVariant,
+  },
+  addressValue: {
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+  },
+  cartBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.surfaceContainerLowest,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+    ...SHADOWS.sm,
+  },
+  cartBadge: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    minWidth: 20,
+    height: 20,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cartBadgeText: {
+    fontFamily: FONTS.mono,
+    fontSize: 11,
+    fontWeight: '500',
+    color: COLORS.onPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.surfaceContainerLowest,
+    borderWidth: 1,
+    borderColor: COLORS.outlineVariant,
+    borderRadius: RADII.full,
+    paddingHorizontal: 14,
+    minHeight: 42,
+    ...SHADOWS.sm,
+  },
+  searchInput: {
+    flex: 1,
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    color: COLORS.onSurface,
+    paddingVertical: 9,
+  },
+  clearSearchBtn: {
+    padding: 4,
+  },
+  main: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    gap: 18,
+  },
+  kitchenBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    backgroundColor: COLORS.primaryContainerSoft,
+    borderRadius: RADII.lg,
+    padding: 12,
+  },
+  kitchenLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  kitchenIconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  kitchenTextCol: {
+    flex: 1,
+    gap: 1,
+  },
+  kitchenTitle: {
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.onPrimaryContainer,
+  },
+  kitchenSub: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    color: COLORS.onSurfaceVariant,
+    fontVariant: ['tabular-nums'],
+  },
+  changeKitchenBtn: {
+    backgroundColor: COLORS.surfaceContainerLowest,
+    borderRadius: RADII.full,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    ...SHADOWS.sm,
+  },
+  changeKitchenText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.primary,
+  },
+  chipsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingBottom: 2,
+  },
+  chip: {
+    backgroundColor: COLORS.surfaceContainerLow,
+    borderRadius: RADII.full,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    minHeight: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipActive: {
+    backgroundColor: COLORS.primaryContainer,
+  },
+  chipText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.onSurface,
+  },
+  chipTextActive: {
+    color: COLORS.onPrimaryContainer,
+    fontWeight: '600',
+  },
+  emptyCard: {
+    backgroundColor: COLORS.surfaceContainerLowest,
+    borderRadius: RADII.lg,
+    padding: 28,
+    alignItems: 'center',
+    gap: 10,
+    ...SHADOWS.sm,
+  },
+  emptyTitle: {
+    fontFamily: FONTS.body,
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+  },
+  emptySub: {
+    fontFamily: FONTS.body,
+    fontSize: 13,
+    color: COLORS.onSurfaceVariant,
+    textAlign: 'center',
+  },
+  resetBtn: {
+    backgroundColor: COLORS.primary,
+    borderRadius: RADII.full,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    marginTop: 4,
+  },
+  resetBtnText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.onPrimary,
+  },
+  section: {
+    gap: 12,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+  },
+  sectionHeadlineLg: {
+    fontFamily: FONTS.headline,
+    fontSize: 24,
+    lineHeight: 32,
+    color: COLORS.onSurface,
+  },
+  sectionHeadlineMd: {
+    fontFamily: FONTS.headline,
+    fontSize: 20,
+    lineHeight: 28,
+    color: COLORS.onSurface,
+  },
+  sectionKicker: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.primary,
+  },
+  featuredCard: {
+    backgroundColor: COLORS.surfaceContainerLowest,
+    borderRadius: RADII.lg,
+    overflow: 'hidden',
+    ...SHADOWS.sm,
+  },
+  featuredImgWrap: {
+    height: 176,
+    width: '100%',
+    position: 'relative',
+  },
+  featuredImg: {
+    width: '100%',
+    height: '100%',
+  },
+  featuredBadge: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    backgroundColor: COLORS.tertiary,
+    borderRadius: RADII.full,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    ...SHADOWS.sm,
+  },
+  featuredBadgeText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.onTertiary,
+  },
+  featuredBody: {
+    padding: 14,
+    gap: 10,
+  },
+  featuredTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  featuredTitleLeft: {
+    flex: 1,
+    gap: 2,
+  },
+  featuredTitle: {
+    fontFamily: FONTS.body,
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+  },
+  featuredDesc: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    lineHeight: 16,
+    color: COLORS.onSurfaceVariant,
+  },
+  ratingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: COLORS.surfaceContainerLow,
+    borderRadius: RADII.full,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  ratingText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.onSurface,
+    fontVariant: ['tabular-nums'],
+  },
+  featuredFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 2,
+  },
+  featuredPrice: {
+    fontFamily: FONTS.mono,
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.primary,
+    fontVariant: ['tabular-nums'],
+  },
+  addFeaturedBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: COLORS.primary,
+    borderRadius: RADII.full,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+  },
+  addFeaturedText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.onPrimary,
+  },
+  menuList: {
+    gap: 10,
+  },
+  dishCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: COLORS.surfaceContainerLowest,
+    borderRadius: RADII.lg,
+    padding: 12,
+    ...SHADOWS.sm,
+  },
+  dishThumb: {
+    width: 80,
+    height: 80,
+    borderRadius: RADII.md,
+  },
+  dishContent: {
+    flex: 1,
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  dishTitle: {
+    fontFamily: FONTS.body,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+  },
+  dishDesc: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    lineHeight: 16,
+    color: COLORS.onSurfaceVariant,
+  },
+  dishFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  dishPrice: {
+    fontFamily: FONTS.mono,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.primary,
+    fontVariant: ['tabular-nums'],
+  },
+  quickAddBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: COLORS.primaryContainer,
+    borderRadius: RADII.full,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  quickAddText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.onPrimaryContainer,
+  },
+  floatingCartWrap: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    bottom: 12,
+    zIndex: 20,
+  },
+  floatingCartBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: COLORS.primary,
+    borderRadius: RADII.full,
+    paddingHorizontal: 18,
+    paddingVertical: 13,
+    ...SHADOWS.lg,
+  },
+  floatingCartLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  floatingCartRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  floatingCartText: {
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.onPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  cardPressed: {
+    opacity: 0.96,
+    transform: [{ scale: 0.99 }],
+  },
+  pressed: {
+    opacity: 0.88,
+    transform: [{ scale: 0.96 }],
+  },
+});

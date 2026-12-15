@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { formatVND } from '../data/bepNhaMocData';
+import { COLORS, FONTS, RADII, SHADOWS } from '../theme';
 import { CartItem, DeliveryAddress, StoreBranch, Voucher } from '../types';
+import { BottomSheet } from './BottomSheet';
 import { Icon } from './Icon';
 import { SafeImage } from './SafeImage';
 
@@ -17,7 +19,6 @@ interface CartDrawerProps {
   onRemoveVoucher: () => void;
   onChangeAddress: () => void;
   onChangeStore: () => void;
-  checkoutBusy?: boolean;
   onPlaceOrder: (paymentMethod: 'COD' | 'BANK', note: string) => void;
 }
 
@@ -33,7 +34,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onRemoveVoucher,
   onChangeAddress,
   onChangeStore,
-  onPlaceOrder, checkoutBusy,
+  onPlaceOrder,
 }) => {
   const [paymentMethod, setPaymentMethod] = useState<'COD' | 'BANK'>('COD');
   const [orderNote, setOrderNote] = useState(deliveryAddress.driverNote);
@@ -54,305 +55,586 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const total = Math.max(0, subtotal + deliveryFee - voucherDiscount);
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-          className="absolute inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[2px]"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="cart-drawer-title"
-          onClick={onClose}
-        >
-          <motion.div
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '100%' }}
-            transition={{ type: 'spring', damping: 30, stiffness: 360 }}
-            className="w-full max-h-[88%] bg-light-surface rounded-t-3xl shadow-2xl flex flex-col overflow-hidden border-t border-light-outline-variant/40"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Drag Handle & Header */}
-            <div className="px-4 pt-3 pb-3 border-b border-light-outline-variant/40 bg-light-surface-container-lowest">
-              <div className="w-10 h-1 rounded-full bg-light-outline-variant mx-auto mb-3" />
-              <div className="flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <h2
-                    id="cart-drawer-title"
-                    className="font-headline text-lg text-light-on-surface"
-                  >
-                    Giỏ hàng của bạn
-                  </h2>
-                  <p className="text-xs text-light-on-surface-variant truncate">
-                    {selectedStore.shortName} • Dự kiến {selectedStore.etaRangeLabel}
-                  </p>
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  {items.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={onClearCart}
-                      className="px-3 py-1.5 rounded-full text-xs font-medium text-light-error hover:bg-light-error-container/60 transition-colors cursor-pointer"
-                    >
-                      Xóa hết
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label="Đóng giỏ hàng"
-                    className="w-10 h-10 rounded-full bg-light-surface-container-low text-light-on-surface flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
-                  >
-                    <Icon name="close" className="text-xl" />
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Scrollable Content */}
-            <div className="flex-1 overflow-y-auto no-scrollbar px-4 py-4 flex flex-col gap-3.5">
-              {items.length === 0 ? (
-                <div className="py-10 flex flex-col items-center justify-center text-center gap-3">
-                  <div className="w-16 h-16 rounded-full bg-light-surface-container-low text-light-primary flex items-center justify-center">
-                    <Icon name="shopping_bag" className="text-3xl" />
-                  </div>
-                  <p className="font-title text-base font-semibold text-light-on-surface">
-                    Giỏ hàng đang trống
-                  </p>
-                  <p className="text-xs text-light-on-surface-variant max-w-[240px]">
-                    Chọn cơm tấm, bún thịt nướng hoặc trà tắc để bếp chuẩn bị giao nóng nhé.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="mt-1 px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary text-sm font-semibold active:scale-95 cursor-pointer"
-                  >
-                    Xem thực đơn
-                  </button>
-                </div>
-              ) : (
-                <>
-                  {/* Delivery & Kitchen Summary */}
-                  <div className="rounded-2xl bg-light-surface-container-low p-3 flex flex-col gap-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Icon
-                          name="storefront"
-                          className="text-lg text-light-primary shrink-0"
-                        />
-                        <span className="text-sm font-medium text-light-on-surface truncate">
-                          {selectedStore.shortName}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onClose();
-                          onChangeStore();
-                        }}
-                        className="text-xs font-semibold text-light-primary shrink-0 cursor-pointer"
-                      >
-                        Đổi bếp
-                      </button>
-                    </div>
-                    <div className="h-px bg-light-outline-variant/40" />
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Icon
-                          name="location_on"
-                          filled
-                          className="text-lg text-light-tertiary shrink-0"
-                        />
-                        <span className="text-sm font-medium text-light-on-surface truncate">
-                          {deliveryAddress.shortAddress}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onClose();
-                          onChangeAddress();
-                        }}
-                        className="text-xs font-semibold text-light-primary shrink-0 cursor-pointer"
-                      >
-                        Đổi địa chỉ
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Cart Items */}
-                  <div className="flex flex-col gap-2.5">
-                    {items.map((item) => {
-                      const unitPrice =
-                        item.basePrice + item.extras.reduce((s, e) => s + e.price, 0);
-                      return (
-                        <div
-                          key={item.key}
-                          className="rounded-2xl bg-light-surface-container-lowest p-3 shadow-sm flex items-center gap-3"
-                        >
-                          <SafeImage
-                            src={item.image}
-                            alt={item.name}
-                            className="w-14 h-14 rounded-xl object-cover shrink-0"
-                            fallbackLabel={item.name}
-                          />
-                          <div className="flex-1 min-w-0">
-                            <h3 className="text-sm font-semibold text-light-on-surface truncate">
-                              {item.name}
-                            </h3>
-                            {item.extras.length > 0 && (
-                              <p className="text-xs text-light-on-surface-variant line-clamp-1">
-                                + {item.extras.map((e) => e.label).join(', ')}
-                              </p>
-                            )}
-                            {item.note && (
-                              <p className="text-xs text-light-secondary italic line-clamp-1">
-                                “{item.note}”
-                              </p>
-                            )}
-                            <p className="font-mono text-xs text-light-primary font-medium mt-0.5 tabular-nums">
-                              {formatVND(unitPrice * item.quantity)}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => onUpdateQty(item.key, -1)}
-                              aria-label={`Giảm số lượng ${item.name}`}
-                              className="w-8 h-8 rounded-full bg-light-surface-container-low text-light-on-surface flex items-center justify-center active:scale-95 cursor-pointer"
-                            >
-                              <Icon
-                                name={item.quantity === 1 ? 'delete' : 'remove'}
-                                className="text-base"
-                              />
-                            </button>
-                            <span className="font-mono text-sm font-semibold w-5 text-center tabular-nums">
-                              {item.quantity}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => onUpdateQty(item.key, 1)}
-                              aria-label={`Tăng số lượng ${item.name}`}
-                              className="w-8 h-8 rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center active:scale-95 cursor-pointer"
-                            >
-                              <Icon name="add" className="text-base" />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Driver Note */}
-                  <label className="flex flex-col gap-1.5">
-                    <span className="text-xs font-medium text-light-on-surface-variant">
-                      Ghi chú cho bếp & tài xế
-                    </span>
-                    <input
-                      type="text"
-                      value={orderNote}
-                      onChange={(e) => setOrderNote(e.target.value)}
-                      placeholder="Ví dụ: Giao tại sảnh A, thêm nước mắm ớt..."
-                      className="w-full rounded-xl border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2.5 text-sm text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none"
-                    />
-                  </label>
-
-                  {/* Payment Method */}
-                  <div className="flex flex-col gap-2">
-                    <span className="text-xs font-medium text-light-on-surface-variant">
-                      Phương thức thanh toán
-                    </span>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setPaymentMethod('COD')}
-                        className={`rounded-xl px-3 py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 border transition-colors cursor-pointer ${
-                          paymentMethod === 'COD'
-                            ? 'bg-light-primary-container text-light-on-primary-container border-light-primary'
-                            : 'bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant'
-                        }`}
-                      >
-                        <Icon name="payments" className="text-base" />
-                        <span>Tiền mặt (COD)</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPaymentMethod('BANK')}
-                        className={`rounded-xl px-3 py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 border transition-colors cursor-pointer ${
-                          paymentMethod === 'BANK'
-                            ? 'bg-light-primary-container text-light-on-primary-container border-light-primary'
-                            : 'bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant'
-                        }`}
-                      >
-                        <Icon name="qr_code_2" className="text-base" />
-                        <span>Chuyển khoản QR</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Fee Breakdown */}
-                  <div className="rounded-2xl bg-light-surface-container-lowest p-3.5 flex flex-col gap-1.5 text-sm">
-                    <div className="flex items-center justify-between text-light-on-surface-variant">
-                      <span>Tạm tính</span>
-                      <span className="font-mono tabular-nums">{formatVND(subtotal)}</span>
-                    </div>
-                    <div className="flex items-center justify-between text-light-on-surface-variant">
-                      <span>Phí giao hàng ({selectedStore.distanceLabel})</span>
-                      <span className="font-mono tabular-nums">
-                        {formatVND(deliveryFee)}
-                      </span>
-                    </div>
-                    {appliedVoucher && (
-                      <div className="flex items-center justify-between text-light-tertiary">
-                        <span className="flex items-center gap-1.5 text-xs font-medium">
-                          <span>Mã {appliedVoucher.code}</span>
-                          <button
-                            type="button"
-                            onClick={onRemoveVoucher}
-                            className="underline text-light-on-surface-variant cursor-pointer"
-                          >
-                            Bỏ
-                          </button>
-                        </span>
-                        <span className="font-mono tabular-nums text-xs font-semibold">
-                          {voucherDiscount > 0
-                            ? `-${formatVND(voucherDiscount)}`
-                            : `Chưa đủ ${formatVND(appliedVoucher.minOrder)}`}
-                        </span>
-                      </div>
-                    )}
-                    <div className="h-px bg-light-outline-variant/40 my-1" />
-                    <div className="flex items-center justify-between font-semibold text-light-on-surface text-base">
-                      <span>Tổng thanh toán</span>
-                      <span className="font-mono text-light-primary tabular-nums">
-                        {formatVND(total)}
-                      </span>
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* Bottom Sticky CTA */}
-            {items.length > 0 && (
-              <div className="px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-light-surface-container-lowest border-t border-light-outline-variant/40">
-                <button
-                  type="button"
-                  disabled={checkoutBusy}
-                  onClick={() => onPlaceOrder(paymentMethod, orderNote)}
-                  className="w-full rounded-full bg-light-primary text-light-on-primary px-5 py-3.5 font-body text-sm font-semibold shadow-md flex items-center justify-between active:scale-[0.98] transition-transform cursor-pointer"
+    <BottomSheet
+      visible={open}
+      title="Giỏ hàng của bạn"
+      subtitle={`${selectedStore.shortName} • Dự kiến ${selectedStore.etaRangeLabel}`}
+      onClose={onClose}
+      rightAction={
+        items.length > 0 ? (
+          <Pressable onPress={onClearCart} style={styles.clearBtn}>
+            <Text style={styles.clearBtnText}>Xóa hết</Text>
+          </Pressable>
+        ) : null
+      }
+    >
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+        {items.length === 0 ? (
+          <View style={styles.emptyBox}>
+            <View style={styles.emptyIconCircle}>
+              <Icon name="shopping_bag" size={30} color={COLORS.primary} />
+            </View>
+            <Text style={styles.emptyTitle}>Giỏ hàng đang trống</Text>
+            <Text style={styles.emptyDesc}>
+              Chọn cơm tấm, bún thịt nướng hoặc trà tắc để bếp chuẩn bị giao nóng nhé.
+            </Text>
+            <Pressable
+              onPress={onClose}
+              style={({ pressed }) => [
+                styles.primaryPillBtn,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.primaryPillBtnText}>Xem thực đơn</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <>
+            {/* Delivery & Kitchen Summary */}
+            <View style={styles.summaryBox}>
+              <View style={styles.summaryRow}>
+                <View style={styles.summaryRowLeft}>
+                  <Icon name="storefront" size={18} color={COLORS.primary} />
+                  <Text numberOfLines={1} style={styles.summaryText}>
+                    {selectedStore.shortName}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => {
+                    onClose();
+                    onChangeStore();
+                  }}
                 >
-                  <span>Đặt giao ngay</span>
-                  <span className="font-mono tabular-nums">{formatVND(total)}</span>
-                </button>
-              </div>
-            )}
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+                  <Text style={styles.linkText}>Đổi bếp</Text>
+                </Pressable>
+              </View>
+              <View style={styles.hairline} />
+              <View style={styles.summaryRow}>
+                <View style={styles.summaryRowLeft}>
+                  <Icon
+                    name="location_on"
+                    filled
+                    size={18}
+                    color={COLORS.tertiary}
+                  />
+                  <Text numberOfLines={1} style={styles.summaryText}>
+                    {deliveryAddress.shortAddress}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => {
+                    onClose();
+                    onChangeAddress();
+                  }}
+                >
+                  <Text style={styles.linkText}>Đổi địa chỉ</Text>
+                </Pressable>
+              </View>
+            </View>
+
+            {/* Cart Items */}
+            <View style={styles.itemList}>
+              {items.map((item) => {
+                const unitPrice =
+                  item.basePrice + item.extras.reduce((s, e) => s + e.price, 0);
+                return (
+                  <View key={item.key} style={styles.cartItemCard}>
+                    <SafeImage
+                      uri={item.image}
+                      alt={item.name}
+                      style={styles.itemImg}
+                      fallbackLabel={item.name}
+                    />
+                    <View style={styles.itemBody}>
+                      <Text numberOfLines={1} style={styles.itemTitle}>
+                        {item.name}
+                      </Text>
+                      {item.extras.length > 0 ? (
+                        <Text numberOfLines={1} style={styles.itemMeta}>
+                          + {item.extras.map((e) => e.label).join(', ')}
+                        </Text>
+                      ) : null}
+                      {item.note ? (
+                        <Text numberOfLines={1} style={styles.itemNote}>
+                          “{item.note}”
+                        </Text>
+                      ) : null}
+                      <Text style={styles.itemPrice}>
+                        {formatVND(unitPrice * item.quantity)}
+                      </Text>
+                    </View>
+                    <View style={styles.stepper}>
+                      <Pressable
+                        onPress={() => onUpdateQty(item.key, -1)}
+                        accessibilityLabel={`Giảm số lượng ${item.name}`}
+                        style={({ pressed }) => [
+                          styles.stepBtnMinus,
+                          pressed && styles.pressed,
+                        ]}
+                      >
+                        <Icon
+                          name={item.quantity === 1 ? 'delete' : 'remove'}
+                          size={16}
+                          color={COLORS.onSurface}
+                        />
+                      </Pressable>
+                      <Text style={styles.qtyText}>{item.quantity}</Text>
+                      <Pressable
+                        onPress={() => onUpdateQty(item.key, 1)}
+                        accessibilityLabel={`Tăng số lượng ${item.name}`}
+                        style={({ pressed }) => [
+                          styles.stepBtnPlus,
+                          pressed && styles.pressed,
+                        ]}
+                      >
+                        <Icon
+                          name="add"
+                          size={16}
+                          color={COLORS.onPrimaryContainer}
+                        />
+                      </Pressable>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+
+            {/* Driver Note */}
+            <View style={styles.fieldBlock}>
+              <Text style={styles.fieldLabel}>Ghi chú cho bếp & tài xế</Text>
+              <TextInput
+                value={orderNote}
+                onChangeText={setOrderNote}
+                placeholder="Ví dụ: Giao tại sảnh A, thêm nước mắm ớt..."
+                placeholderTextColor={COLORS.onSurfaceVariant}
+                style={styles.textInput}
+              />
+            </View>
+
+            {/* Payment Method */}
+            <View style={styles.fieldBlock}>
+              <Text style={styles.fieldLabel}>Phương thức thanh toán</Text>
+              <View style={styles.payRow}>
+                <Pressable
+                  onPress={() => setPaymentMethod('COD')}
+                  style={[
+                    styles.payOption,
+                    paymentMethod === 'COD' && styles.payOptionActive,
+                  ]}
+                >
+                  <Icon
+                    name="payments"
+                    size={16}
+                    color={
+                      paymentMethod === 'COD'
+                        ? COLORS.onPrimaryContainer
+                        : COLORS.onSurface
+                    }
+                  />
+                  <Text
+                    style={[
+                      styles.payOptionText,
+                      paymentMethod === 'COD' && styles.payOptionTextActive,
+                    ]}
+                  >
+                    Tiền mặt (COD)
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setPaymentMethod('BANK')}
+                  style={[
+                    styles.payOption,
+                    paymentMethod === 'BANK' && styles.payOptionActive,
+                  ]}
+                >
+                  <Icon
+                    name="qr_code_2"
+                    size={16}
+                    color={
+                      paymentMethod === 'BANK'
+                        ? COLORS.onPrimaryContainer
+                        : COLORS.onSurface
+                    }
+                  />
+                  <Text
+                    style={[
+                      styles.payOptionText,
+                      paymentMethod === 'BANK' && styles.payOptionTextActive,
+                    ]}
+                  >
+                    Chuyển khoản QR
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+
+            {/* Fee Breakdown */}
+            <View style={styles.feeCard}>
+              <View style={styles.feeRow}>
+                <Text style={styles.feeLabel}>Tạm tính</Text>
+                <Text style={styles.feeMono}>{formatVND(subtotal)}</Text>
+              </View>
+              <View style={styles.feeRow}>
+                <Text style={styles.feeLabel}>
+                  Phí giao hàng ({selectedStore.distanceLabel})
+                </Text>
+                <Text style={styles.feeMono}>{formatVND(deliveryFee)}</Text>
+              </View>
+              {appliedVoucher ? (
+                <View style={styles.feeRow}>
+                  <View style={styles.voucherRowLeft}>
+                    <Text style={styles.voucherLabel}>
+                      Mã {appliedVoucher.code}
+                    </Text>
+                    <Pressable onPress={onRemoveVoucher}>
+                      <Text style={styles.removeVoucherText}>Bỏ</Text>
+                    </Pressable>
+                  </View>
+                  <Text style={styles.voucherAmount}>
+                    {voucherDiscount > 0
+                      ? `-${formatVND(voucherDiscount)}`
+                      : `Chưa đủ ${formatVND(appliedVoucher.minOrder)}`}
+                  </Text>
+                </View>
+              ) : null}
+              <View style={styles.hairline} />
+              <View style={styles.feeRow}>
+                <Text style={styles.totalLabel}>Tổng thanh toán</Text>
+                <Text style={styles.totalPrice}>{formatVND(total)}</Text>
+              </View>
+            </View>
+          </>
+        )}
+      </ScrollView>
+
+      {items.length > 0 ? (
+        <View style={styles.footer}>
+          <Pressable
+            onPress={() => onPlaceOrder(paymentMethod, orderNote)}
+            style={({ pressed }) => [
+              styles.checkoutBtn,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={styles.checkoutBtnText}>Đặt giao ngay</Text>
+            <Text style={styles.checkoutBtnMono}>{formatVND(total)}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+    </BottomSheet>
   );
 };
+
+const styles = StyleSheet.create({
+  clearBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: RADII.full,
+  },
+  clearBtnText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.error,
+  },
+  scrollContent: {
+    padding: 16,
+    gap: 14,
+  },
+  emptyBox: {
+    paddingVertical: 32,
+    alignItems: 'center',
+    gap: 10,
+  },
+  emptyIconCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.surfaceContainerLow,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyTitle: {
+    fontFamily: FONTS.body,
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+  },
+  emptyDesc: {
+    fontFamily: FONTS.body,
+    fontSize: 13,
+    color: COLORS.onSurfaceVariant,
+    textAlign: 'center',
+    maxWidth: 240,
+  },
+  primaryPillBtn: {
+    marginTop: 6,
+    backgroundColor: COLORS.primary,
+    borderRadius: RADII.full,
+    paddingHorizontal: 22,
+    paddingVertical: 11,
+  },
+  primaryPillBtnText: {
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.onPrimary,
+  },
+  summaryBox: {
+    backgroundColor: COLORS.surfaceContainerLow,
+    borderRadius: RADII.lg,
+    padding: 12,
+    gap: 10,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  summaryRowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+  },
+  summaryText: {
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    fontWeight: '500',
+    color: COLORS.onSurface,
+    flex: 1,
+  },
+  linkText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.primary,
+  },
+  hairline: {
+    height: 1,
+    backgroundColor: COLORS.outlineSoft,
+  },
+  itemList: {
+    gap: 10,
+  },
+  cartItemCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: COLORS.surfaceContainerLowest,
+    borderRadius: RADII.lg,
+    padding: 10,
+    ...SHADOWS.sm,
+  },
+  itemImg: {
+    width: 56,
+    height: 56,
+    borderRadius: RADII.md,
+  },
+  itemBody: {
+    flex: 1,
+    gap: 2,
+  },
+  itemTitle: {
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+  },
+  itemMeta: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    color: COLORS.onSurfaceVariant,
+  },
+  itemNote: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontStyle: 'italic',
+    color: COLORS.secondary,
+  },
+  itemPrice: {
+    fontFamily: FONTS.mono,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.primary,
+    fontVariant: ['tabular-nums'],
+    marginTop: 2,
+  },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  stepBtnMinus: {
+    width: 32,
+    height: 32,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.surfaceContainerLow,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepBtnPlus: {
+    width: 32,
+    height: 32,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.primaryContainer,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qtyText: {
+    fontFamily: FONTS.mono,
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+    width: 20,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
+  fieldBlock: {
+    gap: 6,
+  },
+  fieldLabel: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.onSurfaceVariant,
+  },
+  textInput: {
+    backgroundColor: COLORS.surfaceContainerLowest,
+    borderWidth: 1,
+    borderColor: COLORS.outlineVariant,
+    borderRadius: RADII.md,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    color: COLORS.onSurface,
+  },
+  payRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  payOption: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    borderColor: COLORS.outlineVariant,
+    backgroundColor: COLORS.surfaceContainerLowest,
+  },
+  payOptionActive: {
+    backgroundColor: COLORS.primaryContainer,
+    borderColor: COLORS.primary,
+  },
+  payOptionText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+  },
+  payOptionTextActive: {
+    color: COLORS.onPrimaryContainer,
+  },
+  feeCard: {
+    backgroundColor: COLORS.surfaceContainerLowest,
+    borderRadius: RADII.lg,
+    padding: 14,
+    gap: 8,
+  },
+  feeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  feeLabel: {
+    fontFamily: FONTS.body,
+    fontSize: 13,
+    color: COLORS.onSurfaceVariant,
+  },
+  feeMono: {
+    fontFamily: FONTS.mono,
+    fontSize: 13,
+    color: COLORS.onSurfaceVariant,
+    fontVariant: ['tabular-nums'],
+  },
+  voucherRowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  voucherLabel: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.tertiary,
+  },
+  removeVoucherText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    color: COLORS.onSurfaceVariant,
+    textDecorationLine: 'underline',
+  },
+  voucherAmount: {
+    fontFamily: FONTS.mono,
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.tertiary,
+    fontVariant: ['tabular-nums'],
+  },
+  totalLabel: {
+    fontFamily: FONTS.body,
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+  },
+  totalPrice: {
+    fontFamily: FONTS.mono,
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.primary,
+    fontVariant: ['tabular-nums'],
+  },
+  footer: {
+    backgroundColor: COLORS.surfaceContainerLowest,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.outlineSoft,
+  },
+  checkoutBtn: {
+    backgroundColor: COLORS.primary,
+    borderRadius: RADII.full,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    ...SHADOWS.md,
+  },
+  checkoutBtnText: {
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.onPrimary,
+  },
+  checkoutBtnMono: {
+    fontFamily: FONTS.mono,
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.onPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  pressed: {
+    opacity: 0.9,
+    transform: [{ scale: 0.98 }],
+  },
+});

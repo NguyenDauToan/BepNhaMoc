@@ -1,4 +1,6 @@
 import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { COLORS, FONTS, RADII } from '../theme';
 import { ScreenId } from '../types';
 import { Icon } from './Icon';
 
@@ -28,39 +30,93 @@ export const AppShellNav: React.FC<AppShellNavProps> = ({
   }
 
   return (
-    <nav
-      aria-label="Điều hướng chính"
-      className="shrink-0 w-full z-30 bg-light-surface-container-lowest/95 backdrop-blur-md border-t border-light-outline-variant/40 px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-0.5"
-    >
+    <View style={styles.navBar}>
       {NAV_TABS.map((tab) => {
         const isActive = activeScreen === tab.id;
         return (
-          <button
+          <Pressable
             key={tab.id}
-            type="button"
-            onClick={() => onNavigate(tab.id)}
-            aria-current={isActive ? 'page' : undefined}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1 min-h-[48px] transition-colors cursor-pointer active:scale-95 ${
-              isActive
-                ? 'text-light-primary'
-                : 'text-light-on-surface-variant hover:text-light-on-surface'
-            }`}
+            onPress={() => onNavigate(tab.id)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: isActive }}
+            style={({ pressed }) => [
+              styles.tabItem,
+              pressed && styles.tabPressed,
+            ]}
           >
-            <span
-              className={`inline-flex items-center justify-center px-3 py-1 rounded-full transition-colors duration-150 ${
-                isActive
-                  ? 'bg-light-primary-container text-light-on-primary-container'
-                  : ''
-              }`}
+            <View
+              style={[
+                styles.iconPill,
+                isActive && styles.iconPillActive,
+              ]}
             >
-              <Icon name={tab.icon} filled={isActive} className="text-[20px]" />
-            </span>
-            <span className="font-body text-[11px] leading-[15px] font-medium whitespace-nowrap">
+              <Icon
+                name={tab.icon}
+                filled={isActive}
+                size={20}
+                color={
+                  isActive
+                    ? COLORS.onPrimaryContainer
+                    : COLORS.onSurfaceVariant
+                }
+              />
+            </View>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.tabLabel,
+                isActive && styles.tabLabelActive,
+              ]}
+            >
               {tab.label}
-            </span>
-          </button>
+            </Text>
+          </Pressable>
         );
       })}
-    </nav>
+    </View>
   );
 };
+
+const styles = StyleSheet.create({
+  navBar: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.surfaceContainerLowest,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.outlineSoft,
+    paddingHorizontal: 4,
+    paddingTop: 8,
+    paddingBottom: 10,
+    zIndex: 30,
+  },
+  tabItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+    minHeight: 48,
+  },
+  tabPressed: {
+    transform: [{ scale: 0.94 }],
+  },
+  iconPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconPillActive: {
+    backgroundColor: COLORS.primaryContainer,
+  },
+  tabLabel: {
+    fontFamily: FONTS.body,
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '500',
+    color: COLORS.onSurfaceVariant,
+  },
+  tabLabelActive: {
+    color: COLORS.primary,
+    fontWeight: '600',
+  },
+});

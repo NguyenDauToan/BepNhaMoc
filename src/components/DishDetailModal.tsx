@@ -1,14 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { formatVND } from '../data/bepNhaMocData';
+import { COLORS, FONTS, RADII, SHADOWS } from '../theme';
 import { Dish, DishOption } from '../types';
+import { BottomSheet } from './BottomSheet';
 import { Icon } from './Icon';
 import { SafeImage } from './SafeImage';
 
 interface DishDetailModalProps {
   dish: Dish | null;
   onClose: () => void;
-  onAddConfigured: (dish: Dish, extras: DishOption[], note: string, quantity: number) => void;
+  onAddConfigured: (
+    dish: Dish,
+    extras: DishOption[],
+    note: string,
+    quantity: number,
+  ) => void;
 }
 
 export const DishDetailModal: React.FC<DishDetailModalProps> = ({
@@ -28,179 +35,355 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
     }
   }, [dish?.id]);
 
+  if (!dish) return null;
+
   const toggleExtra = (id: string) => {
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
 
-  const selectedExtras = dish
-    ? dish.extras.filter((ex) => selectedIds.includes(ex.id))
-    : [];
-  const unitPrice = dish
-    ? dish.price + selectedExtras.reduce((sum, ex) => sum + ex.price, 0)
-    : 0;
+  const selectedExtras = dish.extras.filter((ex) => selectedIds.includes(ex.id));
+  const unitPrice =
+    dish.price + selectedExtras.reduce((sum, ex) => sum + ex.price, 0);
   const totalPrice = unitPrice * quantity;
 
   return (
-    <AnimatePresence>
-      {dish && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-          className="absolute inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[2px]"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="dish-modal-title"
-          onClick={onClose}
+    <BottomSheet visible={Boolean(dish)} onClose={onClose}>
+      <View style={styles.heroWrap}>
+        <SafeImage
+          uri={dish.image}
+          alt={dish.name}
+          style={styles.heroImg}
+          fallbackLabel={dish.name}
+        />
+        <Pressable
+          onPress={onClose}
+          accessibilityLabel="Đóng chi tiết món"
+          style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
         >
-          <motion.div
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '100%' }}
-            transition={{ type: 'spring', damping: 30, stiffness: 360 }}
-            className="w-full max-h-[88%] bg-light-surface rounded-t-3xl shadow-2xl overflow-hidden flex flex-col"
-            onClick={(e) => e.stopPropagation()}
+          <Icon name="close" size={20} color={COLORS.onSurface} />
+        </Pressable>
+        {dish.badge ? (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{dish.badge}</Text>
+          </View>
+        ) : null}
+      </View>
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.body}
+      >
+        <View style={styles.titleRow}>
+          <View style={styles.titleLeft}>
+            <Text style={styles.dishName}>{dish.name}</Text>
+            <Text style={styles.dishDesc}>{dish.shortDesc}</Text>
+          </View>
+          <View style={styles.ratingPill}>
+            <Icon name="star" filled size={14} color={COLORS.warning} />
+            <Text style={styles.ratingText}>{dish.rating}</Text>
+          </View>
+        </View>
+
+        <View style={styles.metaRow}>
+          <Text style={styles.metaNote}>{dish.branchStatusNote}</Text>
+          <Text style={styles.basePrice}>{formatVND(dish.price)}</Text>
+        </View>
+
+        {dish.extras.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Thêm món ăn kèm</Text>
+            {dish.extras.map((extra) => {
+              const checked = selectedIds.includes(extra.id);
+              return (
+                <Pressable
+                  key={extra.id}
+                  onPress={() => toggleExtra(extra.id)}
+                  style={[styles.extraRow, checked && styles.extraRowActive]}
+                >
+                  <View style={styles.extraLeft}>
+                    <Icon
+                      name={checked ? 'check_box' : 'check_box_outline_blank'}
+                      filled={checked}
+                      size={18}
+                      color={checked ? COLORS.primary : COLORS.outline}
+                    />
+                    <Text style={styles.extraLabel}>{extra.label}</Text>
+                  </View>
+                  <Text style={styles.extraPrice}>+{formatVND(extra.price)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Ghi chú cho bếp</Text>
+          <TextInput
+            value={note}
+            onChangeText={setNote}
+            placeholder="Ít mỡ hành, không ớt, thêm nước mắm..."
+            placeholderTextColor={COLORS.onSurfaceVariant}
+            style={styles.noteInput}
+          />
+        </View>
+      </ScrollView>
+
+      <View style={styles.footer}>
+        <View style={styles.qtyBox}>
+          <Pressable
+            onPress={() => setQuantity((q) => Math.max(1, q - 1))}
+            accessibilityLabel="Giảm số lượng"
+            style={({ pressed }) => [styles.qtyMinus, pressed && styles.pressed]}
           >
-            <div className="relative h-48 w-full shrink-0">
-              <SafeImage
-                src={dish.image}
-                alt={dish.name}
-                className="w-full h-full object-cover"
-                fallbackLabel={dish.name}
-              />
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Đóng chi tiết món"
-                className="absolute top-3 right-3 w-10 h-10 rounded-full bg-light-surface-container-lowest/90 text-light-on-surface shadow-md flex items-center justify-center active:scale-95 cursor-pointer"
-              >
-                <Icon name="close" className="text-xl" />
-              </button>
-              {dish.badge && (
-                <span className="absolute bottom-3 left-3 rounded-full bg-light-tertiary text-light-on-tertiary px-3 py-1 text-xs font-medium shadow-sm">
-                  {dish.badge}
-                </span>
-              )}
-            </div>
+            <Icon name="remove" size={18} color={COLORS.onSurface} />
+          </Pressable>
+          <Text style={styles.qtyValue}>{quantity}</Text>
+          <Pressable
+            onPress={() => setQuantity((q) => q + 1)}
+            accessibilityLabel="Tăng số lượng"
+            style={({ pressed }) => [styles.qtyPlus, pressed && styles.pressed]}
+          >
+            <Icon name="add" size={18} color={COLORS.onPrimaryContainer} />
+          </Pressable>
+        </View>
 
-            <div className="flex-1 overflow-y-auto no-scrollbar p-4 flex flex-col gap-4">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h2
-                    id="dish-modal-title"
-                    className="font-title text-lg font-semibold text-light-on-surface"
-                  >
-                    {dish.name}
-                  </h2>
-                  <p className="text-xs text-light-on-surface-variant mt-0.5">
-                    {dish.shortDesc}
-                  </p>
-                </div>
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-light-surface-container-low px-2.5 py-1 text-xs font-medium shrink-0 tabular-nums">
-                  <Icon name="star" filled className="text-sm text-warning" />
-                  {dish.rating}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between text-xs text-light-on-surface-variant">
-                <span>{dish.branchStatusNote}</span>
-                <span className="font-mono text-sm font-semibold text-light-primary tabular-nums">
-                  {formatVND(dish.price)}
-                </span>
-              </div>
-
-              {dish.extras.length > 0 && (
-                <div className="flex flex-col gap-2">
-                  <span className="text-sm font-semibold text-light-on-surface">
-                    Thêm món ăn kèm
-                  </span>
-                  {dish.extras.map((extra) => {
-                    const checked = selectedIds.includes(extra.id);
-                    return (
-                      <button
-                        key={extra.id}
-                        type="button"
-                        onClick={() => toggleExtra(extra.id)}
-                        className={`rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-left border transition-colors cursor-pointer ${
-                          checked
-                            ? 'bg-light-primary-container/50 border-light-primary text-light-on-surface'
-                            : 'bg-light-surface-container-lowest border-light-outline-variant/60 text-light-on-surface'
-                        }`}
-                      >
-                        <span className="flex items-center gap-2.5 text-sm">
-                          <Icon
-                            name={checked ? 'check_box' : 'check_box_outline_blank'}
-                            filled={checked}
-                            className={`text-lg ${
-                              checked ? 'text-light-primary' : 'text-light-outline'
-                            }`}
-                          />
-                          <span>{extra.label}</span>
-                        </span>
-                        <span className="font-mono text-xs text-light-primary font-medium tabular-nums">
-                          +{formatVND(extra.price)}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-semibold text-light-on-surface">
-                  Ghi chú cho bếp
-                </span>
-                <input
-                  type="text"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="Ít mỡ hành, không ớt, thêm nước mắm..."
-                  className="w-full rounded-xl border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2.5 text-sm text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none"
-                />
-              </label>
-            </div>
-
-            <div className="px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-light-surface-container-lowest border-t border-light-outline-variant/40 flex items-center gap-2.5">
-              <div className="flex items-center gap-1.5 bg-light-surface-container-low rounded-full px-1.5 py-1">
-                <button
-                  type="button"
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  aria-label="Giảm số lượng"
-                  className="w-9 h-9 rounded-full bg-light-surface-container-lowest text-light-on-surface flex items-center justify-center shadow-xs active:scale-95 cursor-pointer"
-                >
-                  <Icon name="remove" className="text-lg" />
-                </button>
-                <span className="font-mono text-sm font-semibold w-5 text-center tabular-nums">
-                  {quantity}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setQuantity((q) => q + 1)}
-                  aria-label="Tăng số lượng"
-                  className="w-9 h-9 rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center active:scale-95 cursor-pointer"
-                >
-                  <Icon name="add" className="text-lg" />
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  onAddConfigured(dish, selectedExtras, note.trim(), quantity);
-                  onClose();
-                }}
-                className="flex-1 rounded-full bg-light-primary text-light-on-primary px-4 py-3 text-sm font-semibold shadow-md flex items-center justify-between active:scale-[0.98] transition-transform cursor-pointer"
-              >
-                <span>Thêm vào giỏ</span>
-                <span className="font-mono tabular-nums">{formatVND(totalPrice)}</span>
-              </button>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+        <Pressable
+          onPress={() => {
+            onAddConfigured(dish, selectedExtras, note.trim(), quantity);
+            onClose();
+          }}
+          style={({ pressed }) => [styles.addBtn, pressed && styles.pressed]}
+        >
+          <Text style={styles.addBtnText}>Thêm vào giỏ</Text>
+          <Text style={styles.addBtnPrice}>{formatVND(totalPrice)}</Text>
+        </Pressable>
+      </View>
+    </BottomSheet>
   );
 };
+
+const styles = StyleSheet.create({
+  heroWrap: {
+    height: 190,
+    width: '100%',
+    position: 'relative',
+  },
+  heroImg: {
+    width: '100%',
+    height: '100%',
+  },
+  closeBtn: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    width: 38,
+    height: 38,
+    borderRadius: RADII.full,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SHADOWS.md,
+  },
+  badge: {
+    position: 'absolute',
+    bottom: 12,
+    left: 12,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.tertiary,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    ...SHADOWS.sm,
+  },
+  badgeText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.onTertiary,
+  },
+  body: {
+    padding: 16,
+    gap: 14,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  titleLeft: {
+    flex: 1,
+    gap: 2,
+  },
+  dishName: {
+    fontFamily: FONTS.body,
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+  },
+  dishDesc: {
+    fontFamily: FONTS.body,
+    fontSize: 13,
+    color: COLORS.onSurfaceVariant,
+  },
+  ratingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: COLORS.surfaceContainerLow,
+    borderRadius: RADII.full,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  ratingText: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.onSurface,
+    fontVariant: ['tabular-nums'],
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  metaNote: {
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    color: COLORS.onSurfaceVariant,
+  },
+  basePrice: {
+    fontFamily: FONTS.mono,
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.primary,
+    fontVariant: ['tabular-nums'],
+  },
+  section: {
+    gap: 8,
+  },
+  sectionTitle: {
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+  },
+  extraRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: COLORS.surfaceContainerLowest,
+    borderWidth: 1,
+    borderColor: COLORS.outlineSoft,
+    borderRadius: RADII.lg,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
+  extraRowActive: {
+    backgroundColor: COLORS.primaryContainerSoft,
+    borderColor: COLORS.primary,
+  },
+  extraLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  extraLabel: {
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    color: COLORS.onSurface,
+  },
+  extraPrice: {
+    fontFamily: FONTS.mono,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.primary,
+    fontVariant: ['tabular-nums'],
+  },
+  noteInput: {
+    backgroundColor: COLORS.surfaceContainerLowest,
+    borderWidth: 1,
+    borderColor: COLORS.outlineVariant,
+    borderRadius: RADII.md,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    color: COLORS.onSurface,
+  },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: COLORS.surfaceContainerLowest,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.outlineSoft,
+  },
+  qtyBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: COLORS.surfaceContainerLow,
+    borderRadius: RADII.full,
+    padding: 4,
+  },
+  qtyMinus: {
+    width: 34,
+    height: 34,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.surfaceContainerLowest,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SHADOWS.sm,
+  },
+  qtyPlus: {
+    width: 34,
+    height: 34,
+    borderRadius: RADII.full,
+    backgroundColor: COLORS.primaryContainer,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qtyValue: {
+    fontFamily: FONTS.mono,
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.onSurface,
+    width: 22,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
+  addBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: COLORS.primary,
+    borderRadius: RADII.full,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    ...SHADOWS.md,
+  },
+  addBtnText: {
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.onPrimary,
+  },
+  addBtnPrice: {
+    fontFamily: FONTS.mono,
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.onPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  pressed: {
+    opacity: 0.9,
+    transform: [{ scale: 0.97 }],
+  },
+});
